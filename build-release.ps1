@@ -42,7 +42,7 @@ function Assert-ReleaseSource {
             }
             $source = Get-Content -LiteralPath $codeBehind -Raw
             foreach ($handler in $handlers) {
-                                if ($source -notmatch ([regex]::Escape($handler) + '\s*\(')) {
+                if ($source -notmatch ([regex]::Escape($handler) + '\s*\(')) {
                     throw "Event handler '$handler' tidak ditemukan pada $codeBehind"
                 }
             }
