@@ -11,7 +11,7 @@
 <Border x:Name="CashierFormPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="24">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel MaxWidth="760" HorizontalAlignment="Left">
-      <Border Background="#EAF7F9" BorderBrush="#B9E2E8" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,0,18">
+      <Border x:Name="CashierShiftPanel" Background="#EAF7F9" BorderBrush="#B9E2E8" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,0,18">
         <StackPanel>
           <DockPanel LastChildFill="True">
             <Button Content="Riwayat Shift" Click="CashierShiftHistory_Click" DockPanel.Dock="Right" Padding="10,5" Background="White" Foreground="#176A78" BorderBrush="#B9DDE3"/>
