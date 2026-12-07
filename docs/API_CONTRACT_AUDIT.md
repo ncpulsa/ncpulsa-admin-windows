@@ -39,3 +39,10 @@ Dokumen ini membandingkan metode pada `NcPulsaApiClient.cs` dengan router backen
 ## Pembaruan 7 Desember 2026 — paginasi client
 
 Commit `a684872`: `GetCashierCatalogAsync`, `GetCashierHistoryAsync`, dan `GetCashierSalesAsync` menerima `offset` dan `limit`. Client menormalkan offset minimum 0 dan limit 1–100 agar parameter tetap sesuai batas backend. Ini menyiapkan pemuatan bertahap, tetapi belum membuat kontrol halaman pada UI dan belum diuji dengan build .NET.
+
+
+## Pembaruan 7 Desember 2026 — model halaman
+
+Commit `990603f` menambahkan `PagedResult<T>` dengan `Items`, `Total`, `Limit`, `Offset`, `CurrentPage`, `TotalPages`, `HasPreviousPage`, `HasNextPage`, serta offset navigasi. Ditambahkan method `GetCashierCatalogPageAsync` dan `GetCashierHistoryPageAsync`. Method daftar lama tetap dipertahankan sebagai wrapper agar pemanggil yang sudah ada tidak rusak.
+
+UI belum memakai navigasi halaman; implementasi ini menyiapkan kontrak data saja. Kompilasi .NET dan pengujian API belum dijalankan di lingkungan ini.
