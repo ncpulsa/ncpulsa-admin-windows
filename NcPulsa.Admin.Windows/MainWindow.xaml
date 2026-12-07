@@ -79,7 +79,6 @@
           </Border>
           <Button x:Name="CashierPostpaidPayButton" Content="BAYAR TAGIHAN" Height="42" IsEnabled="False" Margin="0,10,0,0" Background="#17A2B8" Foreground="White" FontWeight="Bold" BorderThickness="0"/>
         </StackPanel>
-        </StackPanel>
       </Border>
       <TextBlock Text="Metode pembayaran" FontWeight="SemiBold" Foreground="#34495A"/>
       <StackPanel Orientation="Horizontal" Margin="0,9,0,14">
