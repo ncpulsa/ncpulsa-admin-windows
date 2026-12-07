@@ -755,9 +755,11 @@ public partial class MainWindow : Window
 
     private async void ExportCashierSales_Click(object sender, RoutedEventArgs e)
     {
-        if (!CanAccessAdminFeature("cashier.reports.all"))
+        if (!CanAccessAdminFeature("cashier.reports.all") || !ExportCashierSalesButton.IsEnabled)
             return;
 
+        ExportCashierSalesButton.IsEnabled = false;
+        ExportCashierSalesButton.Content = "Menyiapkan CSV…";
         const int pageSize = 100;
         const int maximumRows = 20000;
         var from = string.IsNullOrWhiteSpace(CashierSalesFromInput.Text) ? null : CashierSalesFromInput.Text.Trim();
@@ -836,6 +838,11 @@ public partial class MainWindow : Window
         {
             MessageBox.Show("Ekspor CSV gagal. Periksa koneksi server, izin laporan, lokasi file, dan ruang penyimpanan.\n\n" + ex.Message,
                 "Ekspor CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            ExportCashierSalesButton.IsEnabled = true;
+            ExportCashierSalesButton.Content = "Ekspor semua hasil CSV";
         }
     }
 
