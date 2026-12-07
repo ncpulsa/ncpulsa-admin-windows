@@ -10,11 +10,13 @@ public partial class MainWindow : Window
 {
     private readonly NcPulsaApiClient _api;
     private readonly AdminSession _session;
+    private readonly bool _isDemo;
 
-    public MainWindow(NcPulsaApiClient api, AdminSession session)
+    public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
         _api = api;
         _session = session;
+        _isDemo = isDemo;
         InitializeComponent();
         ApplySession();
         Loaded += async (_, _) =>
@@ -31,20 +33,22 @@ public partial class MainWindow : Window
 
     private void ShowCashierLanding()
     {
-        WindowTitleText.Text = "Beranda Kasir";
-        SubtitleText.Text = "Akun karyawan — akses transaksi loket sesuai izin server.";
+        WindowTitleText.Text = _isDemo ? "DEMO — Beranda Kasir" : "Beranda Kasir";
+        SubtitleText.Text = _isDemo ? "Mode simulasi lokal — tidak terhubung ke server." : "Akun karyawan — akses transaksi loket sesuai izin server.";
         TransactionsTodayText.Text = "—";
         TransactionsTodayHintText.Text = "Ringkasan penjualan kasir menunggu API khusus.";
         RevenueTodayText.Text = "—";
         RevenueTodayHintText.Text = "Data penjualan kasir belum tersedia.";
-        ServiceStatusText.Text = "LOGIN OK";
+        ServiceStatusText.Text = _isDemo ? "MODE DEMO" : "LOGIN OK";
         ServiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(22, 130, 93));
-        ServiceStatusHintText.Text = "Sesi akun kasir terverifikasi.";
+        ServiceStatusHintText.Text = _isDemo ? "Offline • tidak ada data atau transaksi sungguhan." : "Sesi akun kasir terverifikasi.";
         HistoryNavButton.Visibility = Visibility.Collapsed;
         ReceiptNavButton.Visibility = Visibility.Collapsed;
         DashboardHistoryButton.Visibility = Visibility.Collapsed;
-        IntegrationTitleText.Text = "Akun kasir berhasil masuk";
-        IntegrationHintText.Text = "Modul transaksi kasir masih dalam pengembangan. Belum ada penjualan yang dikirim, saldo member tidak dipotong, dan halaman admin tidak dibuka.";
+        IntegrationTitleText.Text = _isDemo ? "Mode Demo aktif — aman untuk uji tampilan" : "Akun kasir berhasil masuk";
+        IntegrationHintText.Text = _isDemo
+            ? "Anda sedang memakai akun simulasi lokal. Tombol dan form dapat dilihat, tetapi katalog, input transaksi, pembayaran, dan proses penjualan tetap nonaktif. Tidak ada koneksi server, pemotongan saldo, atau pesanan provider."
+            : "Modul transaksi kasir masih dalam pengembangan. Belum ada penjualan yang dikirim, saldo member tidak dipotong, dan halaman admin tidak dibuka.";
     }
 
     private void ApplySession()
@@ -216,6 +220,13 @@ public partial class MainWindow : Window
 
     private async void Logout_Click(object sender, RoutedEventArgs e)
     {
+        if (_isDemo)
+        {
+            _api.Dispose();
+            new LoginWindow().Show();
+            Close();
+            return;
+        }
         try
         {
             await _api.LogoutAsync();
