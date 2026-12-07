@@ -57,6 +57,7 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 - [ ] Uji penjualan tunai: uang diterima, kembalian, struk, dan rekonsiliasi.
 - [x] Source UI buka shift, modal awal, tutup shift, selisih kas, dan histori shift sudah ditambahkan; belum dikompilasi/diuji dan memerlukan backend branch.
 - [ ] Uji alur shift end-to-end pada staging: dua PC/kasir, dua permintaan buka bersamaan, penjualan lintas status, tutup shift idempotent, dan selisih kas.
+- [ ] Uji laporan admin: ringkasan shift, daftar rincian shift seluruh kasir, filter tanggal, dan cetak PDF.
 - [ ] Pastikan commit penjualan menolak kasir tanpa shift aktif dan mengikat penjualan ke shift pemilik.
 - [ ] Uji pembayaran saldo member dengan persetujuan member dari perangkat member.
 - [ ] Uji transaksi sukses, gagal, pending, unknown, dan gangguan jaringan.
