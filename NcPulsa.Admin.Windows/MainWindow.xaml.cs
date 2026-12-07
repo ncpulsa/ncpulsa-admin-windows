@@ -17,7 +17,34 @@ public partial class MainWindow : Window
         _session = session;
         InitializeComponent();
         ApplySession();
-        Loaded += async (_, _) => await LoadDashboardAsync();
+        Loaded += async (_, _) =>
+        {
+            if (IsCashierSession())
+                ShowCashierLanding();
+            else
+                await LoadDashboardAsync();
+        };
+    }
+
+    private bool IsCashierSession() =>
+        string.Equals(_session.Role, "Kasir", StringComparison.OrdinalIgnoreCase);
+
+    private void ShowCashierLanding()
+    {
+        WindowTitleText.Text = "Beranda Kasir";
+        SubtitleText.Text = "Akun karyawan — akses transaksi loket sesuai izin server.";
+        TransactionsTodayText.Text = "—";
+        TransactionsTodayHintText.Text = "Ringkasan penjualan kasir menunggu API khusus.";
+        RevenueTodayText.Text = "—";
+        RevenueTodayHintText.Text = "Data penjualan kasir belum tersedia.";
+        ServiceStatusText.Text = "LOGIN OK";
+        ServiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(22, 130, 93));
+        ServiceStatusHintText.Text = "Sesi akun kasir terverifikasi.";
+        HistoryNavButton.Visibility = Visibility.Collapsed;
+        ReceiptNavButton.Visibility = Visibility.Collapsed;
+        DashboardHistoryButton.Visibility = Visibility.Collapsed;
+        IntegrationTitleText.Text = "Akun kasir berhasil masuk";
+        IntegrationHintText.Text = "Modul transaksi kasir masih dalam pengembangan. Belum ada penjualan yang dikirim, saldo member tidak dipotong, dan halaman admin tidak dibuka.";
     }
 
     private void ApplySession()
@@ -26,7 +53,7 @@ public partial class MainWindow : Window
             ? _session.Username : _session.DisplayName;
         RoleText.Text = _session.Role.ToUpperInvariant();
         var isSuperAdmin = string.Equals(_session.Role, "Super Admin", StringComparison.OrdinalIgnoreCase);
-        var canViewAdmin = isSuperAdmin || _session.Permissions.Any(p => p is "users.manage" or "reports.read" or "settings.manage");
+        var canViewAdmin = !IsCashierSession() && (isSuperAdmin || _session.Permissions.Any(p => p is "users.manage" or "reports.read" or "settings.manage"));
         AdminNavigation.Visibility = canViewAdmin ? Visibility.Visible : Visibility.Collapsed;
         AdminSectionTitle.Visibility = AdminNavigation.Visibility;
         WindowTitleText.Text = isSuperAdmin ? "Dashboard Admin" : "Dashboard";
