@@ -133,3 +133,12 @@ Lihat [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md). Status saat ini ma
 
 
 Rancangan autentikasi desktop berbasis device authorization tersedia di [docs/DESKTOP_AUTH_DESIGN.md](docs/DESKTOP_AUTH_DESIGN.md); belum diimplementasikan. Sampai autentikasi perangkat dan seluruh pengujian rilis selesai, transaksi kasir tetap terkunci.
+
+
+## Pascabayar kasir (source pengembangan, belum aktif)
+Alur pascabayar dipisahkan dari prabayar. Backend branch `feature/cashier-backend-foundation` kini memiliki migration `database/migrations/0026_cashier_postpaid.sql` dan endpoint khusus:
+- `POST /api/cashier/postpaid/inquiries` menjalankan inquiry provider `inq-pasca`, menyimpan snapshot nama pelanggan, periode, tarif/daya, tagihan, biaya admin, total, dan masa berlaku, lalu membuat quote kasir.
+- `POST /api/cashier/postpaid/inquiries/:id/pay` memakai quote tersimpan, reservasi penjualan, validasi tunai atau persetujuan saldo member, idempotency key, lalu mengirim command `pay-pasca`.
+- `POST /api/cashier/postpaid/sales/:id/recheck` memakai referensi inquiry yang sama dengan command `status-pasca`; tidak membuat pembayaran kedua.
+
+Windows source memiliki panel rincian pascabayar terpisah serta method API client untuk inquiry, bayar, dan cek status. Tombol inquiry dan bayar masih dinonaktifkan karena autentikasi perangkat desktop belum selesai, endpoint belum diuji staging, dan backend belum dideploy. Validasi ulang inquiry tepat sebelum pembayaran, halaman detail/history pascabayar, tes concurrency/refund/shift, serta build WPF masih menjadi pekerjaan wajib. Migration belum diterapkan; Worker produksi, D1, panel web, dan APK tidak diubah.
