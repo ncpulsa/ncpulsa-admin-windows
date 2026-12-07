@@ -238,6 +238,44 @@ public sealed class NcPulsaApiClient : IDisposable
         CancellationToken cancellationToken = default)
         => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items;
 
+    public async Task<JsonDocument> GetCurrentCashierShiftAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Get, "api/cashier/shifts/current", null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> OpenCashierShiftAsync(long openingCash, CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new { opening_cash = openingCash });
+        using var response = await SendAsync(HttpMethod.Post, "api/cashier/shifts/open", payload, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> CloseCashierShiftAsync(string shiftId, long closingCash, CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new { closing_cash = closingCash });
+        using var response = await SendAsync(HttpMethod.Post,
+            "api/cashier/shifts/" + Uri.EscapeDataString(shiftId) + "/close", payload, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> GetCashierShiftHistoryAsync(int limit = 30, int offset = 0, CancellationToken cancellationToken = default)
+    {
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var safeOffset = Math.Max(0, offset);
+        using var response = await SendAsync(HttpMethod.Get,
+            $"api/cashier/shifts/history?limit={safeLimit}&offset={safeOffset}", null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     public async Task<JsonDocument> ResumeCashierSaleAsync(string saleId, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Post,
