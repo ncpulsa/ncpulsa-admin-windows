@@ -382,6 +382,7 @@ public sealed record CashierProduct(string Id, string Name, string Brand, string
 
 public sealed record CashierHistoryRow(string Id, string CreatedAt, string ProductName, string Destination, long SellingPrice, string PaymentMethod, string Status, string ProviderSerial, string ProviderReference, string ProviderMessage)
 {
+    public string Username => PaymentMethod == "member_wallet" ? "Saldo Member" : PaymentMethod == "cash" ? "Tunai" : PaymentMethod;
     public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
 }
 
