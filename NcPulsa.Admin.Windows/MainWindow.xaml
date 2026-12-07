@@ -55,7 +55,7 @@
    </StackPanel>
    <TextBlock x:Name="HistoryCountText" DockPanel.Dock="Right" Text="— transaksi" VerticalAlignment="Center" Foreground="#718096"/>
   </DockPanel>
-  <DataGrid x:Name="HistoryGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="38" Background="White" BorderThickness="0" AlternatingRowBackground="#F7FAFC">
+  <DataGrid x:Name="HistoryGrid" Grid.Row="1" SelectionChanged="HistoryGrid_SelectionChanged" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="38" Background="White" BorderThickness="0" AlternatingRowBackground="#F7FAFC">
    <DataGrid.Columns>
     <DataGridTextColumn Header="Tanggal" Binding="{Binding CreatedAt}" Width="150"/>
     <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="110"/>
