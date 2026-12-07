@@ -761,8 +761,9 @@ public partial class MainWindow : Window
     private static string CsvField(string? value)
     {
         var safe = value ?? string.Empty;
-        if (safe.Length > 0 && (safe[0] == '=' || safe[0] == '+' || safe[0] == '-' ||
-                                safe[0] == '@' || safe[0] == '\t' || safe[0] == '\r'))
+        var firstSignificant = safe.TrimStart(' ', '\t', '\r', '\n');
+        if ((firstSignificant.Length > 0 && "=+-@".Contains(firstSignificant[0])) ||
+            (safe.Length > 0 && (safe[0] == '\t' || safe[0] == '\r' || safe[0] == '\n')))
             safe = "'" + safe;
         return "\"" + safe.Replace("\"", "\"\"") + "\"";
     }
