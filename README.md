@@ -115,6 +115,14 @@ Menu administrasi desktop sekarang ditampilkan berdasarkan izin spesifik dari se
 
 Handler halaman juga memeriksa izin sebelum membuka halaman. Pemeriksaan desktop ini hanya lapisan pengalaman pengguna; backend wajib tetap memvalidasi izin pada setiap endpoint. Aplikasi tidak menyediakan editor pemberian izin/role karena perubahan role harus ditentukan oleh kebijakan dan endpoint admin server yang telah diaudit.
 
+## Ekspor laporan kasir
+
+Halaman **Penjualan Seluruh Kasir** memiliki aksi **Ekspor halaman CSV**. File menggunakan UTF-8 BOM agar karakter Indonesia terbaca di Excel, setiap kolom teks di-escape, dan nilai teks yang berpotensi menjadi formula spreadsheet dinetralkan. Ekspor hanya mencakup baris pada halaman yang sedang tampil (maksimal 50 baris), mengikuti filter tanggal/status/kasir yang sedang diterapkan; pindah halaman untuk mengekspor halaman lain.
+
+Halaman **Laporan Seluruh Kasir** memiliki aksi **Cetak / Simpan PDF** melalui dialog printer Windows. Untuk membuat PDF, pilih printer **Microsoft Print to PDF** jika tersedia. Isi laporan berasal dari ringkasan server yang sedang tampil. Fitur ekspor/cetak ini hanya membaca data dan tidak mengubah transaksi.
+
+Pengujian yang masih wajib: buka CSV di Excel/LibreOffice, periksa karakter khusus dan data yang diawali `=`, `+`, `-`, atau `@`; cetak ke PDF dan pastikan seluruh ringkasan serta rincian per kasir terbaca.
+
 ## Syarat sebelum rilis operasional
 
 Lihat [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md). Status saat ini masih **belum siap transaksi produksi**: backend kasir masih di branch pengembangan, migrasi belum diterapkan, endpoint belum dideploy, dan aplikasi WPF belum dibuild serta diuji pada PC Windows. Jangan mengaktifkan proses penjualan atau mengubah sistem produksi sampai seluruh gerbang rilis dipenuhi.
