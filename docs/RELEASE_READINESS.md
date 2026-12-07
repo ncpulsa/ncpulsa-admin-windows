@@ -55,6 +55,8 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 
 ### D. Uji alur bisnis
 - [ ] Uji penjualan tunai: uang diterima, kembalian, struk, dan rekonsiliasi.
+- [ ] Implementasikan dan uji buka shift, modal awal, tutup shift, selisih kas, dan histori shift dengan data server terpusat.
+- [ ] Pastikan commit penjualan menolak kasir tanpa shift aktif dan mengikat penjualan ke shift pemilik.
 - [ ] Uji pembayaran saldo member dengan persetujuan member dari perangkat member.
 - [ ] Uji transaksi sukses, gagal, pending, unknown, dan gangguan jaringan.
 - [ ] Uji resume hanya untuk reservasi yang aman dan belum pernah dikirim.
