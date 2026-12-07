@@ -89,3 +89,10 @@ Rancangan prasyarat autentikasi native multi-komputer tersedia di [docs/DESKTOP_
 - Filter ID kasir menerima ID akun kasir dari server; daftar akun belum otomatis dipilih dari dropdown.
 - Endpoint memerlukan backend pada branch `feature/cashier-backend-foundation`; tidak ada endpoint yang diaktifkan atau dipanggil pada produksi dalam pekerjaan ini.
 - Belum dilakukan build .NET/WPF atau uji respons API. Tanggal harus menggunakan format `YYYY-MM-DD`. Jangan menganggap angka laporan tersedia sampai backend dan migration kasir lolos tes serta deployment disetujui.
+
+
+## Pengelolaan akun karyawan (UI pengembangan)
+- Halaman Pengguna / Kasir kini memuat daftar akun dari `GET /api/cashiers/staff`, pembuatan akun dengan password awal, perubahan nama, dan aktivasi/nonaktifkan akun melalui `PATCH /api/cashiers/staff/:id`.
+- Pembuatan akun mengikuti validasi backend: username 3–40 karakter, nama 2–80 karakter, email opsional, password 12–128 karakter. Password tidak dapat dibaca kembali dari server; berikan secara aman kepada karyawan.
+- Filter penjualan kini memakai daftar kasir dari API, bukan input ID manual.
+- Endpoint tidak tersedia pada server produksi sampai branch backend diuji dan deployment disetujui. UI ini belum dikompilasi atau diuji terhadap API nyata.
