@@ -27,7 +27,6 @@
         <Button x:Name="CatalogNextButton" Content="Berikutnya →" Click="CatalogNext_Click" DockPanel.Dock="Right" Padding="11,5" Margin="5,0,0,0" IsEnabled="False" Background="#EDF3F6" Foreground="#34495A"/>
         <Button x:Name="CatalogPreviousButton" Content="← Sebelumnya" Click="CatalogPrevious_Click" DockPanel.Dock="Right" Padding="11,5" IsEnabled="False" Background="#EDF3F6" Foreground="#34495A"/>
       </DockPanel>
-      </DockPanel>
       <TextBlock x:Name="CatalogStatusText" Text="Katalog belum dimuat." Foreground="#718096" FontSize="11" Margin="0,0,0,9" TextWrapping="Wrap"/>
       <TextBlock Text="Daftar produk (pratinjau)" FontWeight="SemiBold" Foreground="#34495A"/>
       <ComboBox x:Name="ProductPicker" Height="42" Margin="0,7,0,18" IsEnabled="False"/>
