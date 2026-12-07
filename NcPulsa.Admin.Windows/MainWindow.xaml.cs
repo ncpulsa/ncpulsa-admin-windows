@@ -65,6 +65,10 @@ public partial class MainWindow : Window
 
     private void ShowSection(string title, string subtitle, string noticeTitle, string notice)
     {
+        // All non-cashier sections leave the transaction form; cashier navigation
+        // explicitly opens it after setting the page heading.
+        DashboardContentPanel.Visibility = Visibility.Visible;
+        CashierFormPanel.Visibility = Visibility.Collapsed;
         WindowTitleText.Text = title;
         SubtitleText.Text = subtitle;
         IntegrationTitleText.Text = noticeTitle;
@@ -132,6 +136,8 @@ public partial class MainWindow : Window
         CashierServiceText.Text = service;
         ShowSection("Transaksi Baru", "Form loket — " + service,
             "Mode rancangan, belum terhubung", "Pilihan Tunai dan Saldo Member sudah direncanakan. Kontrol input dan proses tetap terkunci sampai API kasir tersedia.");
+        DashboardContentPanel.Visibility = Visibility.Collapsed;
+        CashierFormPanel.Visibility = Visibility.Visible;
     }
 
     private void CashPaymentRadio_Checked(object sender, RoutedEventArgs e)
