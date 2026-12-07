@@ -117,7 +117,7 @@ Handler halaman juga memeriksa izin sebelum membuka halaman. Pemeriksaan desktop
 
 ## Shift kasir (rancangan)
 
-Rancangan dan source UI shift tersedia di [docs/CASHIER_SHIFT_DESIGN.md](docs/CASHIER_SHIFT_DESIGN.md). Windows kini memiliki kontrol status, buka shift, tutup shift, dan riwayat melalui API server. Implementasi API/migrasi berada di branch pengembangan backend [feature/cashier-backend-foundation](https://github.com/Ro0TN3T/ncpulsa-admin-panel/tree/feature/cashier-backend-foundation). Semua source masih perlu kompilasi dan uji staging; migrasi belum diterapkan dan transaksi POS tetap terkunci sampai seluruh gerbang keamanan lolos.
+Rancangan dan source UI shift tersedia di [docs/CASHIER_SHIFT_DESIGN.md](docs/CASHIER_SHIFT_DESIGN.md). Windows kini memiliki kontrol status, buka shift, tutup shift, dan riwayat melalui API server. Halaman laporan admin juga menampilkan ringkasan selisih kas dan menyediakan rincian shift seluruh kasir. Implementasi API/migrasi berada di branch pengembangan backend [feature/cashier-backend-foundation](https://github.com/Ro0TN3T/ncpulsa-admin-panel/tree/feature/cashier-backend-foundation). Semua source masih perlu kompilasi dan uji staging; migrasi belum diterapkan dan transaksi POS tetap terkunci sampai seluruh gerbang keamanan lolos.
 
 ## Ekspor laporan kasir
 
