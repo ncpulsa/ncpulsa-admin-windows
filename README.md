@@ -130,3 +130,6 @@ Pengujian yang masih wajib: buka CSV di Excel/LibreOffice, periksa karakter khus
 ## Syarat sebelum rilis operasional
 
 Lihat [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md). Status saat ini masih **belum siap transaksi produksi**: backend kasir masih di branch pengembangan, migrasi belum diterapkan, endpoint belum dideploy, dan aplikasi WPF belum dibuild serta diuji pada PC Windows. Jangan mengaktifkan proses penjualan atau mengubah sistem produksi sampai seluruh gerbang rilis dipenuhi.
+
+
+Rancangan autentikasi desktop berbasis device authorization tersedia di [docs/DESKTOP_AUTH_DESIGN.md](docs/DESKTOP_AUTH_DESIGN.md); belum diimplementasikan. Sampai autentikasi perangkat dan seluruh pengujian rilis selesai, transaksi kasir tetap terkunci.
