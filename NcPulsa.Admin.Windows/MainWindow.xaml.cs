@@ -779,9 +779,19 @@ public partial class MainWindow : Window
             for (var offset = firstPage.Items.Count; offset < firstPage.Total; offset += pageSize)
             {
                 var page = await _api.GetCashierSalesPageAsync(from, to, status, cashierId, offset, pageSize);
-                if (page.Items.Count == 0) break;
+                if (page.Total != firstPage.Total)
+                    throw new InvalidOperationException("Data penjualan berubah saat proses ekspor. Ulangi ekspor agar file tidak berisi campuran halaman dari dua kondisi data.");
+                if (page.Items.Count == 0)
+                    throw new InvalidOperationException("Halaman data berikutnya kosong sebelum seluruh hasil filter terambil. Ekspor dibatalkan agar tidak menghasilkan file parsial.");
                 snapshot.AddRange(page.Items);
             }
+
+            if (snapshot.Count != firstPage.Total)
+                throw new InvalidOperationException($"Jumlah data yang berhasil diambil ({snapshot.Count:N0}) tidak sama dengan total server ({firstPage.Total:N0}). Ekspor dibatalkan.");
+
+            var uniqueIds = new HashSet<string>(StringComparer.Ordinal);
+            if (snapshot.Any(sale => string.IsNullOrWhiteSpace(sale.Id) || !uniqueIds.Add(sale.Id)))
+                throw new InvalidOperationException("ID penjualan kosong atau duplikat ditemukan saat paginasi. Ekspor dibatalkan untuk mencegah data ganda.");
 
             if (snapshot.Count == 0)
             {
