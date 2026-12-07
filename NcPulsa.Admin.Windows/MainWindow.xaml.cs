@@ -26,6 +26,8 @@ public partial class MainWindow : Window
     private List<CashierStaffItem> _cashierStaff = new();
     private HashSet<string> _cashierPermissions = new(StringComparer.Ordinal);
     private bool _isCatalogLoading;
+    private bool _isShiftLoading;
+    private string? _currentCashierShiftId;
     private int _catalogOffset;
     private const int CatalogPageSize = 100;
 
@@ -805,8 +807,141 @@ public partial class MainWindow : Window
         CashierFormPanel.Visibility = Visibility.Visible;
         ProductPicker.IsEnabled = false;
         DestinationInput.IsEnabled = false;
-        if (!_isDemo) await LoadCashierCatalogAsync();
+        CashierShiftPanel.Visibility = !_isDemo && _cashierPermissions.Contains("cashier.shift.manage")
+            ? Visibility.Visible : Visibility.Collapsed;
+        if (!_isDemo)
+        {
+            await LoadCashierCatalogAsync();
+            if (_cashierPermissions.Contains("cashier.shift.manage"))
+                await LoadCashierShiftAsync();
+        }
         else CatalogStatusText.Text = "Mode demo: katalog server tidak dimuat.";
+    }
+
+    private async Task LoadCashierShiftAsync()
+    {
+        if (_isDemo || _isShiftLoading || !_cashierPermissions.Contains("cashier.shift.manage")) return;
+        _isShiftLoading = true;
+        OpenCashierShiftButton.IsEnabled = false;
+        CloseCashierShiftButton.IsEnabled = false;
+        CashierShiftStatusText.Text = "Memeriksa shift aktif dari server…";
+        try
+        {
+            using var response = await _api.GetCurrentCashierShiftAsync();
+            var root = response.RootElement;
+            if (root.TryGetProperty("shift", out var shift) && shift.ValueKind == JsonValueKind.Object)
+            {
+                _currentCashierShiftId = JsonString(shift, "id");
+                var openedAt = JsonString(shift, "opened_at");
+                var openingCash = shift.TryGetProperty("opening_cash", out var opening) && opening.TryGetInt64(out var amount) ? amount : 0;
+                CashierShiftStatusText.Text = $"SHIFT AKTIF • Dibuka {openedAt} • Modal awal Rp {openingCash.ToString("N0", CultureInfo.GetCultureInfo("id-ID"))}";
+                OpenCashierShiftButton.IsEnabled = false;
+                CashierOpeningCashInput.IsEnabled = false;
+                CashierClosingCashInput.IsEnabled = true;
+                CloseCashierShiftButton.IsEnabled = true;
+            }
+            else
+            {
+                _currentCashierShiftId = null;
+                CashierShiftStatusText.Text = "BELUM ADA SHIFT AKTIF • Buka shift sebelum melakukan penjualan.";
+                OpenCashierShiftButton.IsEnabled = true;
+                CashierOpeningCashInput.IsEnabled = true;
+                CashierClosingCashInput.IsEnabled = false;
+                CloseCashierShiftButton.IsEnabled = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            _currentCashierShiftId = null;
+            CashierShiftStatusText.Text = "Status shift belum dapat diperiksa: " + ex.Message;
+            OpenCashierShiftButton.IsEnabled = false;
+            CloseCashierShiftButton.IsEnabled = false;
+            CashierOpeningCashInput.IsEnabled = false;
+            CashierClosingCashInput.IsEnabled = false;
+        }
+        finally { _isShiftLoading = false; }
+    }
+
+    private async void OpenCashierShift_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDemo || !_cashierPermissions.Contains("cashier.shift.manage")) return;
+        if (!long.TryParse(CashierOpeningCashInput.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var openingCash) || openingCash < 0)
+        {
+            MessageBox.Show("Masukkan modal awal berupa angka rupiah bulat tanpa tanda pemisah.", "Buka Shift", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        OpenCashierShiftButton.IsEnabled = false;
+        try
+        {
+            using var result = await _api.OpenCashierShiftAsync(openingCash);
+            await LoadCashierShiftAsync();
+            MessageBox.Show("Shift kasir berhasil dibuka. Penjualan baru akan dikaitkan ke shift ini.", "Shift Kasir", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            await LoadCashierShiftAsync();
+            MessageBox.Show("Shift tidak berhasil dibuka. " + ex.Message, "Shift Kasir", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void CloseCashierShift_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDemo || string.IsNullOrWhiteSpace(_currentCashierShiftId)) return;
+        if (!long.TryParse(CashierClosingCashInput.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var closingCash) || closingCash < 0)
+        {
+            MessageBox.Show("Masukkan uang tunai hasil hitung berupa angka rupiah bulat tanpa tanda pemisah.", "Tutup Shift", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var confirm = MessageBox.Show("Tutup shift sekarang? Setelah ditutup, transaksi baru harus menunggu shift berikutnya.", "Konfirmasi Tutup Shift",
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+        CloseCashierShiftButton.IsEnabled = false;
+        try
+        {
+            using var result = await _api.CloseCashierShiftAsync(_currentCashierShiftId, closingCash);
+            if (result.RootElement.TryGetProperty("shift", out var shift))
+            {
+                var expected = shift.TryGetProperty("expected_cash", out var expectedValue) && expectedValue.TryGetInt64(out var expectedAmount) ? expectedAmount : 0;
+                var difference = shift.TryGetProperty("cash_difference", out var differenceValue) && differenceValue.TryGetInt64(out var diffAmount) ? diffAmount : 0;
+                MessageBox.Show($"Shift ditutup.\nKas seharusnya: Rp {expected.ToString("N0", CultureInfo.GetCultureInfo("id-ID"))}\nKas dihitung: Rp {closingCash.ToString("N0", CultureInfo.GetCultureInfo("id-ID"))}\nSelisih: Rp {difference.ToString("N0", CultureInfo.GetCultureInfo("id-ID"))}",
+                    "Hasil Tutup Shift", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            _currentCashierShiftId = null;
+            await LoadCashierShiftAsync();
+        }
+        catch (Exception ex)
+        {
+            await LoadCashierShiftAsync();
+            MessageBox.Show("Shift belum dapat ditutup. " + ex.Message, "Tutup Shift", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void CashierShiftHistory_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDemo || !_cashierPermissions.Contains("cashier.shift.manage")) return;
+        try
+        {
+            using var result = await _api.GetCashierShiftHistoryAsync(30);
+            var lines = new List<string>();
+            if (result.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in items.EnumerateArray())
+                {
+                    var opened = JsonString(item, "opened_at");
+                    var status = JsonString(item, "status");
+                    var opening = item.TryGetProperty("opening_cash", out var o) && o.TryGetInt64(out var ov) ? ov : 0;
+                    var closing = item.TryGetProperty("closing_cash", out var cl) && cl.ValueKind == JsonValueKind.Number && cl.TryGetInt64(out var cv) ? cv.ToString("N0", CultureInfo.GetCultureInfo("id-ID")) : "—";
+                    var diff = item.TryGetProperty("cash_difference", out var d) && d.ValueKind == JsonValueKind.Number && d.TryGetInt64(out var dv) ? dv.ToString("N0", CultureInfo.GetCultureInfo("id-ID")) : "—";
+                    lines.Add($"{opened} • {status}\nModal Rp {opening.ToString("N0", CultureInfo.GetCultureInfo("id-ID"))} • Hitung Rp {closing} • Selisih Rp {diff}");
+                }
+            }
+            MessageBox.Show(lines.Count == 0 ? "Belum ada riwayat shift." : string.Join("\n\n", lines),
+                "Riwayat Shift Kasir", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Riwayat shift belum dapat dimuat. " + ex.Message, "Riwayat Shift", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async Task LoadCashierCatalogAsync(int? requestedOffset = null)
