@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         // explicitly opens it after setting the page heading.
         DashboardContentPanel.Visibility = Visibility.Visible;
         CashierFormPanel.Visibility = Visibility.Collapsed;
+        HistoryPanel.Visibility = Visibility.Collapsed;
         WindowTitleText.Text = title;
         SubtitleText.Text = subtitle;
         IntegrationTitleText.Text = noticeTitle;
@@ -93,11 +94,35 @@ public partial class MainWindow : Window
         OpenCashierForm("Pilih layanan");
     }
 
-    private void HistoryNav_Click(object sender, RoutedEventArgs e)
+    private async void HistoryNav_Click(object sender, RoutedEventArgs e)
     {
-        ShowSection("Riwayat Transaksi", "Riwayat transaksi sesuai hak akses akun",
-            "Menunggu API riwayat kasir", "Kasir hanya boleh melihat transaksi miliknya. Admin berwenang dapat melihat seluruh kasir. Endpoint riwayat khusus kasir belum tersedia.");
+        ShowSection("Riwayat Transaksi", "Riwayat transaksi member yang sudah tercatat di server",
+            "Riwayat transaksi pusat", "Data dibaca dari API transaksi admin yang sudah tersedia. Menu ini hanya melihat transaksi, bukan membuat transaksi baru.");
+        DashboardContentPanel.Visibility = Visibility.Collapsed;
+        CashierFormPanel.Visibility = Visibility.Collapsed;
+        HistoryPanel.Visibility = Visibility.Visible;
+        await LoadHistoryAsync();
     }
+
+    private async Task LoadHistoryAsync()
+    {
+        try
+        {
+            var selected = (HistoryStatusFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
+            var rows = await _api.GetTransactionsAsync(selected);
+            HistoryGrid.ItemsSource = rows;
+            HistoryCountText.Text = $"{rows.Count:N0} transaksi ditampilkan";
+        }
+        catch (Exception ex)
+        {
+            HistoryGrid.ItemsSource = null;
+            HistoryCountText.Text = "Gagal memuat";
+            MessageBox.Show("Riwayat transaksi tidak dapat dimuat. Pastikan akun memiliki izin melihat transaksi.\\n\\n" + ex.Message,
+                "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void RefreshHistory_Click(object sender, RoutedEventArgs e) => await LoadHistoryAsync();
 
     private void ReceiptNav_Click(object sender, RoutedEventArgs e)
     {
@@ -132,6 +157,7 @@ public partial class MainWindow : Window
     private void OpenCashierForm(string service)
     {
         DashboardContentPanel.Visibility = Visibility.Collapsed;
+        HistoryPanel.Visibility = Visibility.Collapsed;
         CashierFormPanel.Visibility = Visibility.Visible;
         CashierServiceText.Text = service;
         ShowSection("Transaksi Baru", "Form loket — " + service,
