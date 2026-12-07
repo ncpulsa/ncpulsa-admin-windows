@@ -69,6 +69,7 @@
 <Border x:Name="CashierReportsPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="20">
  <StackPanel>
   <TextBlock Text="RINGKASAN PENJUALAN KASIR" FontWeight="Bold" Foreground="#176A78" Margin="0,0,0,14"/>
+  <WrapPanel Margin="0,0,0,14"><TextBlock Text="Dari (YYYY-MM-DD)" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><TextBox x:Name="CashierReportsFromInput" Width="120" Height="32" Padding="6" Margin="0,0,12,0"/><TextBlock Text="Sampai" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><TextBox x:Name="CashierReportsToInput" Width="120" Height="32" Padding="6" Margin="0,0,12,0"/><Button Content="Terapkan Rentang" Click="CashierReportsFilter_Click" Padding="14,6" Background="#17A2B8" Foreground="White" BorderThickness="0"/></WrapPanel>
   <UniformGrid Columns="4" Margin="0,0,0,16">
    <Border Background="#F5F8FA" CornerRadius="9" Padding="12" Margin="0,0,8,0"><StackPanel><TextBlock Text="TOTAL ORDER" Foreground="#718096" FontSize="10"/><TextBlock x:Name="ReportTotalText" Text="—" FontSize="23" FontWeight="Bold"/></StackPanel></Border>
    <Border Background="#F5F8FA" CornerRadius="9" Padding="12" Margin="0,0,8,0"><StackPanel><TextBlock Text="SUKSES" Foreground="#718096" FontSize="10"/><TextBlock x:Name="ReportSuccessText" Text="—" FontSize="23" FontWeight="Bold"/></StackPanel></Border>
