@@ -96,3 +96,10 @@ Rancangan prasyarat autentikasi native multi-komputer tersedia di [docs/DESKTOP_
 - Pembuatan akun mengikuti validasi backend: username 3–40 karakter, nama 2–80 karakter, email opsional, password 12–128 karakter. Password tidak dapat dibaca kembali dari server; berikan secara aman kepada karyawan.
 - Filter penjualan kini memakai daftar kasir dari API, bukan input ID manual.
 - Endpoint tidak tersedia pada server produksi sampai branch backend diuji dan deployment disetujui. UI ini belum dikompilasi atau diuji terhadap API nyata.
+
+
+## Audit aktivitas karyawan
+- Menu Aktivitas Karyawan kini membaca hingga 100 catatan terbaru dari `GET /api/cashiers/activity`.
+- Kolom menampilkan waktu, nama/username admin, tindakan, objek, ID objek, dan detail audit yang dikembalikan server.
+- Endpoint dibatasi izin server `cashier.audit.read`; UI tidak membuat atau mengubah log.
+- Aktivitas hanya tersedia setelah backend branch pengembangan ditinjau, diuji, dimigrasikan dan dideploy secara terpisah. Kode desktop belum dikompilasi atau diuji terhadap server nyata.
