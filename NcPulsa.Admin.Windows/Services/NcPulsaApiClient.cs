@@ -18,10 +18,12 @@ public sealed record AdminSession(
 /// </summary>
 public sealed class NcPulsaApiClient : IDisposable
 {
-    // Public service endpoint and the already-allowed web-panel origin.
-    // The Origin header is required by the current Worker write-request guard.
+    // Public service endpoint and a temporary compatibility Origin for the
+    // existing Worker request guard. A desktop client can forge this header:
+    // it is NOT device authentication and must never authorize privileged actions.
+    // Cashier writes stay disabled until the server has a dedicated desktop auth flow.
     private const string ApiBaseUrl = "https://ncpulsa-api.ncpulsa.workers.dev/";
-    private const string AllowedOrigin = "https://ncpulsa-admin-panel.pages.dev";
+    private const string CompatibilityOrigin = "https://ncpulsa-admin-panel.pages.dev";
 
     private readonly HttpClient _http;
 
@@ -389,7 +391,7 @@ public sealed class NcPulsaApiClient : IDisposable
         IReadOnlyDictionary<string, string>? extraHeaders = null)
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
+        request.Headers.TryAddWithoutValidation("Origin", CompatibilityOrigin);
         if (extraHeaders is not null)
             foreach (var header in extraHeaders) request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         if (json is not null)
