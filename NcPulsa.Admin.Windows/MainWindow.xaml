@@ -11,6 +11,22 @@
 <Border x:Name="CashierFormPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="24">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+      <Border Background="#EAF7F9" BorderBrush="#B9E2E8" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,0,0,18">
+        <StackPanel>
+          <DockPanel LastChildFill="True">
+            <Button Content="Riwayat Shift" Click="CashierShiftHistory_Click" DockPanel.Dock="Right" Padding="10,5" Background="White" Foreground="#176A78" BorderBrush="#B9DDE3"/>
+            <TextBlock Text="SHIFT KASIR" FontWeight="Bold" Foreground="#176A78" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock x:Name="CashierShiftStatusText" Text="Memeriksa status shift…" Foreground="#34495A" Margin="0,7,0,9" TextWrapping="Wrap"/>
+          <WrapPanel>
+            <TextBox x:Name="CashierOpeningCashInput" Width="140" Height="34" Padding="7" Text="0" ToolTip="Modal awal tunai (rupiah)" Margin="0,0,7,7"/>
+            <Button x:Name="OpenCashierShiftButton" Content="Buka Shift" Click="OpenCashierShift_Click" Padding="13,6" Margin="0,0,7,7" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
+            <TextBox x:Name="CashierClosingCashInput" Width="140" Height="34" Padding="7" Text="0" ToolTip="Uang tunai hasil hitung (rupiah)" Margin="0,0,7,7" IsEnabled="False"/>
+            <Button x:Name="CloseCashierShiftButton" Content="Tutup Shift" Click="CloseCashierShift_Click" Padding="13,6" Margin="0,0,7,7" Background="#D97706" Foreground="White" BorderThickness="0" IsEnabled="False"/>
+          </WrapPanel>
+          <TextBlock Text="Isi modal awal sebelum mulai melayani. Tutup shift dengan jumlah uang tunai yang benar-benar dihitung." FontSize="11" Foreground="#718096" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
       <TextBlock Text="FORM TRANSAKSI LOKET" FontSize="11" FontWeight="Bold" Foreground="#178093"/>
       <TextBlock x:Name="CashierServiceText" Text="Pulsa" FontSize="23" FontWeight="Bold" Foreground="#172B3A" Margin="0,5,0,18"/>
       <TextBlock Text="Nomor tujuan / ID pelanggan" FontWeight="SemiBold" Foreground="#34495A"/>
