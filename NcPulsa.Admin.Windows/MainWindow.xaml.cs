@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Win32;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
 using NcPulsa.Admin.Windows.Services;
 
@@ -578,6 +579,69 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             ReportCashierList.Text = "Laporan belum dapat dimuat: " + ex.Message;
+        }
+    }
+
+    private void PrintCashierReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanAccessAdminFeature("cashier.reports.all"))
+            return;
+
+        if (ReportTotalText.Text == "—" || ReportSuccessText.Text == "—")
+        {
+            MessageBox.Show("Muat laporan terlebih dahulu sebelum mencetak.", "Laporan kasir",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new PrintDialog();
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var document = new FlowDocument
+            {
+                PageWidth = dialog.PrintableAreaWidth,
+                PageHeight = dialog.PrintableAreaHeight,
+                PagePadding = new Thickness(48),
+                ColumnWidth = dialog.PrintableAreaWidth - 96,
+                FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
+                FontSize = 11
+            };
+
+            void AddLine(string value, bool bold = false, double size = 11)
+            {
+                document.Blocks.Add(new Paragraph(new Run(value))
+                {
+                    Margin = new Thickness(0, 3, 0, 3),
+                    FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+                    FontSize = size
+                });
+            }
+
+            AddLine("NcPulsa — LAPORAN PENJUALAN KASIR", true, 18);
+            AddLine($"Periode: {CashierReportsFromInput.Text.Trim()} s.d. {CashierReportsToInput.Text.Trim()}");
+            AddLine($"Dicetak: {DateTime.Now:dd-MM-yyyy HH:mm:ss}");
+            AddLine("------------------------------------------------------------");
+            AddLine($"Total order: {ReportTotalText.Text}");
+            AddLine($"Transaksi sukses: {ReportSuccessText.Text}");
+            AddLine($"Omzet sukses: {ReportRevenueText.Text}");
+            AddLine($"Laba sukses: {ReportProfitText.Text}");
+            AddLine(" ");
+            AddLine("RINCIAN PER KASIR", true, 13);
+
+            foreach (var line in ReportCashierList.Text.Split(new[] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries))
+                AddLine(line);
+
+            AddLine(" ");
+            AddLine("Laporan ini dibuat dari ringkasan server NcPulsa.");
+            IDocumentPaginatorSource paginator = document;
+            dialog.PrintDocument(paginator.DocumentPaginator, "Laporan Penjualan Kasir NcPulsa");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Laporan gagal dicetak.\n\n" + ex.Message, "Laporan kasir",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
