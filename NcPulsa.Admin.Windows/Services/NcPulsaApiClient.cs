@@ -157,6 +157,48 @@ public sealed class NcPulsaApiClient : IDisposable
         CancellationToken cancellationToken = default)
         => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items;
 
+    // Separate postpaid lifecycle: inquiry snapshot, explicit payment, and status recheck.
+    // These endpoints exist only on the backend development branch until reviewed/deployed.
+    public async Task<JsonDocument> CreateCashierPostpaidInquiryAsync(
+        string productId, string destination, string paymentMethod, string? memberId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new {
+            product_id = productId, destination, payment_method = paymentMethod, member_id = memberId
+        });
+        using var response = await SendAsync(HttpMethod.Post, "api/cashier/postpaid/inquiries", payload, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> PayCashierPostpaidAsync(
+        string inquiryId, string paymentMethod, string idempotencyKey,
+        long? cashReceived = null, string? authorizationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new {
+            payment_method = paymentMethod, idempotency_key = idempotencyKey,
+            cash_received = cashReceived, authorization_id = authorizationId
+        });
+        using var response = await SendAsync(HttpMethod.Post,
+            "api/cashier/postpaid/inquiries/" + Uri.EscapeDataString(inquiryId) + "/pay",
+            payload, cancellationToken, new Dictionary<string, string> { ["Idempotency-Key"] = idempotencyKey });
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> RecheckCashierPostpaidSaleAsync(
+        string saleId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Post,
+            "api/cashier/postpaid/sales/" + Uri.EscapeDataString(saleId) + "/recheck", "{}", cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     public async Task<JsonDocument> CreateCashierQuoteAsync(
         string productId, string destination, string paymentMethod, string? memberId = null,
         CancellationToken cancellationToken = default)
