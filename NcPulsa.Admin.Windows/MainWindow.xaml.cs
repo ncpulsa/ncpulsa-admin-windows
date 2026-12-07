@@ -676,7 +676,7 @@ public partial class MainWindow : Window
                     sale.Profit.ToString(CultureInfo.InvariantCulture), sale.Status,
                     sale.ProviderSerial, sale.ProviderReference
                 };
-                csv.AppendLine(string.Join(",", fields.Select(CsvField)));
+                csv.AppendLine(string.Join(",", fields.Select((field, index) => index is 8 or 9 ? CsvNumeric(field) : CsvField(field))));
             }
 
             // Excel-compatible UTF-8 BOM; values are escaped and formula-like
@@ -691,6 +691,8 @@ public partial class MainWindow : Window
                 "Ekspor CSV", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
+
+    private static string CsvNumeric(string value) => "\"" + value + "\"";
 
     private static string CsvField(string? value)
     {
