@@ -28,3 +28,13 @@ Aplikasi menyediakan **Buka Mode Demo (Tanpa Server)** pada layar masuk. Mode in
 Di Windows x64 dengan .NET 10 SDK, jalankan `build-release.ps1` dari folder repository. Hasil self-contained EXE berada di `artifacts/win-x64/NcPulsa.Admin.Windows.exe`.
 
 Panduan lengkap: [docs/DEMO_TESTING.md](docs/DEMO_TESTING.md).
+
+
+## Status integrasi kasir
+
+Lapisan `NcPulsaApiClient` sudah memiliki method untuk katalog kasir, pembuatan quote, challenge persetujuan member, commit idempotent, riwayat kasir, resume reservasi `created`, dan pemeriksaan status. Method tersebut belum dipanggil oleh form UI.
+
+Backend kasir saat ini berada di branch pengembangan terpisah:
+`Ro0TN3T/ncpulsa-admin-panel` → `feature/cashier-backend-foundation`.
+
+**Penting:** endpoint tersebut belum dianggap tersedia di server produksi. Form transaksi tetap nonaktif sampai typecheck, tes unit/integrasi D1, tinjauan migration, dan persetujuan deployment selesai. Jangan mengaktifkan method transaksi hanya berdasarkan keberadaan method di aplikasi desktop.
