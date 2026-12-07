@@ -602,6 +602,41 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void CashierShiftsDetail_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanAccessAdminFeature("cashier.reports.all")) return;
+        try
+        {
+            var from = string.IsNullOrWhiteSpace(CashierReportsFromInput.Text) ? null : CashierReportsFromInput.Text.Trim();
+            var to = string.IsNullOrWhiteSpace(CashierReportsToInput.Text) ? null : CashierReportsToInput.Text.Trim();
+            using var result = await _api.GetCashierShiftsAsync(from, to, limit: 50);
+            var lines = new List<string>();
+            if (result.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var shift in items.EnumerateArray())
+                {
+                    var cashier = JsonString(shift, "cashier_name");
+                    var username = JsonString(shift, "cashier_username");
+                    var status = JsonString(shift, "status");
+                    var opened = JsonString(shift, "opened_at");
+                    var opening = JsonNumber(shift, "opening_cash");
+                    var expected = shift.TryGetProperty("expected_cash", out var ev) && ev.ValueKind == JsonValueKind.Number ? ev.GetInt64().ToString("N0", CultureInfo.GetCultureInfo("id-ID")) : "—";
+                    var counted = shift.TryGetProperty("closing_cash", out var cv) && cv.ValueKind == JsonValueKind.Number ? cv.GetInt64().ToString("N0", CultureInfo.GetCultureInfo("id-ID")) : "—";
+                    var difference = shift.TryGetProperty("cash_difference", out var dv) && dv.ValueKind == JsonValueKind.Number ? dv.GetInt64().ToString("N0", CultureInfo.GetCultureInfo("id-ID")) : "—";
+                    var sales = JsonNumber(shift, "sales_count");
+                    var unresolved = JsonNumber(shift, "unresolved_sales");
+                    lines.Add($"{cashier} (@{username}) • {status} • {opened}\nModal Rp {opening:N0} • Seharusnya Rp {expected} • Dihitung Rp {counted} • Selisih Rp {difference}\nPenjualan {sales:N0} • Belum final {unresolved:N0}");
+                }
+            }
+            MessageBox.Show(lines.Count == 0 ? "Tidak ada shift pada rentang tanggal ini." : string.Join("\n\n", lines),
+                "Rincian Shift Seluruh Kasir — 50 terbaru", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Rincian shift belum dapat dimuat. " + ex.Message, "Rincian Shift", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void PrintCashierReport_Click(object sender, RoutedEventArgs e)
     {
         if (!CanAccessAdminFeature("cashier.reports.all"))
