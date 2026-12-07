@@ -16,7 +16,7 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 - Login desktop sekarang menolak respons identitas yang tidak lengkap; cookie sesi tetap hanya disimpan dalam memori dan HTTP redirect otomatis dinonaktifkan.
 - HTTP client/sesi desktop dibuang ketika jendela utama ditutup, termasuk penutupan biasa; kolom password dibersihkan setelah login gagal.
 - **Penghambat keamanan yang masih terbuka:** desktop saat ini mengirim header `Origin` web panel untuk kompatibilitas Worker. Header `Origin` yang ditulis aplikasi desktop bukan bukti identitas perangkat dan tidak boleh dipakai sebagai autentikasi.
-- Spesifikasi alur pascabayar terpisah sudah tersedia di [docs/POSTPAID_CASHIER_FLOW.md](POSTPAID_CASHIER_FLOW.md); endpoint inquiry/payment dan UI khusus belum diimplementasikan.
+- Spesifikasi alur pascabayar tersedia di [docs/POSTPAID_CASHIER_FLOW.md](POSTPAID_CASHIER_FLOW.md). Backend branch pengembangan kini memiliki migration `0026_cashier_postpaid.sql` dan endpoint khusus inquiry `inq-pasca`, pembayaran `pay-pasca`, serta cek status `status-pasca`; Windows memiliki panel rincian pascabayar dan method API client. Belum ada device auth, tombol inquiry/pembayaran masih dikunci, dan tes integrasi belum dijalankan.
 - Tidak ada transaksi produksi atau perubahan pada Worker, D1, panel web, maupun APK sebagai bagian pekerjaan ini.
 
 ## Gerbang wajib sebelum rilis
@@ -54,13 +54,13 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 - [ ] Uji penjualan tunai prabayar: uang diterima, kembalian, struk, dan rekonsiliasi.
 - [ ] Uji alur shift end-to-end; transaksi harus terikat ke shift aktif.
 - [ ] Uji pembayaran saldo member dengan persetujuan member dari perangkat member.
-- [ ] Implementasikan inquiry pascabayar khusus dengan command provider `inq-pasca`.
+- [x] Source endpoint inquiry pascabayar khusus dengan command provider `inq-pasca` ditambahkan di branch pengembangan (belum dideploy).
 - [ ] Simpan snapshot inquiry di server; jangan percaya nominal/nama/SKU yang dikirim desktop.
 - [ ] Tampilkan nama pelanggan, nomor pelanggan, periode, tarif/daya, tagihan, admin, total, dan masa berlaku sesuai data provider.
 - [ ] Wajibkan konfirmasi kasir setelah rincian tagihan tampil.
-- [ ] Implementasikan pembayaran pascabayar khusus dengan command `pay-pasca`, validasi ulang tagihan, dan idempotency.
+- [ ] Lengkapi validasi ulang inquiry tepat sebelum pembayaran, lalu uji endpoint pembayaran khusus `pay-pasca` yang sudah ditambahkan dengan idempotency.
 - [ ] Uji perubahan nominal/identitas, inquiry kedaluwarsa, pembayaran ganda, dan retry jaringan.
-- [ ] Implementasikan cek status pascabayar menggunakan referensi provider yang sama; jangan mengirim pembayaran kedua.
+- [x] Source endpoint cek status pascabayar `status-pasca` menggunakan referensi inquiry yang sama ditambahkan (belum diuji integrasi).
 - [ ] Pastikan status pending/unknown memblokir tutup shift sampai direkonsiliasi.
 - [ ] Cetak struk pascabayar hanya setelah sukses dipastikan.
 - [ ] Uji transaksi sukses, gagal, pending, unknown, dan gangguan jaringan.
