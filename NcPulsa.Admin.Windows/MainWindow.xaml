@@ -87,7 +87,7 @@
    <TextBlock Text="Sampai" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><TextBox x:Name="CashierSalesToInput" Width="112" Height="32" Padding="6" Margin="0,0,10,0"/>
    <TextBlock Text="Status" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><ComboBox x:Name="CashierSalesStatusFilter" Width="112" Height="32" SelectedIndex="0" Margin="0,0,10,0"><ComboBoxItem Content="Semua"/><ComboBoxItem Content="Sukses" Tag="success"/><ComboBoxItem Content="Pending" Tag="pending"/><ComboBoxItem Content="Gagal" Tag="failed"/><ComboBoxItem Content="Belum Pasti" Tag="unknown"/></ComboBox>
    <TextBlock Text="Kasir" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><ComboBox x:Name="CashierSalesCashierFilter" Width="150" Height="32" Margin="0,0,10,0" DisplayMemberPath="DisplayName" SelectedValuePath="Id"/>
-   <Button Content="Terapkan" Click="CashierSalesFilter_Click" Padding="14,6" Background="#17A2B8" Foreground="White" BorderThickness="0"/><Button Content="Ekspor semua hasil CSV" Click="ExportCashierSales_Click" Padding="14,6" Margin="8,0,0,0" Background="#EDF3F6" Foreground="#34495A" BorderThickness="0"/>
+   <Button Content="Terapkan" Click="CashierSalesFilter_Click" Padding="14,6" Background="#17A2B8" Foreground="White" BorderThickness="0"/><Button x:Name="ExportCashierSalesButton" Content="Ekspor semua hasil CSV" Click="ExportCashierSales_Click" Padding="14,6" Margin="8,0,0,0" Background="#EDF3F6" Foreground="#34495A" BorderThickness="0"/>
   </WrapPanel>
   <DataGrid x:Name="CashierSalesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" RowHeight="36" GridLinesVisibility="Horizontal" AlternatingRowBackground="#F7FAFC">
    <DataGrid.Columns>
