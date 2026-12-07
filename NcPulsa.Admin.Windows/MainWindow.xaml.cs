@@ -61,13 +61,34 @@ public partial class MainWindow : Window
             : "Modul transaksi kasir masih dalam pengembangan. Belum ada penjualan yang dikirim, saldo member tidak dipotong, dan halaman admin tidak dibuka.";
     }
 
+    private bool CanAccessAdminFeature(string permission)
+    {
+        if (_isDemo) return false;
+        var isSuperAdmin = string.Equals(_session.Role, "Super Admin", StringComparison.OrdinalIgnoreCase);
+        if (IsCashierSession() || (!isSuperAdmin && !_session.Permissions.Contains(permission)))
+        {
+            MessageBox.Show("Akun ini tidak memiliki izin untuk membuka fitur tersebut. Hubungi administrator NcPulsa jika akses diperlukan.",
+                "Akses ditolak", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        return true;
+    }
+
     private void ApplySession()
     {
         UserNameText.Text = string.IsNullOrWhiteSpace(_session.DisplayName)
             ? _session.Username : _session.DisplayName;
         RoleText.Text = _session.Role.ToUpperInvariant();
         var isSuperAdmin = string.Equals(_session.Role, "Super Admin", StringComparison.OrdinalIgnoreCase);
-        var canViewAdmin = !IsCashierSession() && (isSuperAdmin || _session.Permissions.Any(p => p is "users.manage" or "reports.read" or "settings.manage" or "cashier.reports.all" or "cashier.audit.read" or "cashiers.manage"));
+        bool HasPermission(string permission) => isSuperAdmin || _session.Permissions.Contains(permission);
+        var canViewStaff = !IsCashierSession() && HasPermission("cashiers.manage");
+        var canViewActivity = !IsCashierSession() && HasPermission("cashier.audit.read");
+        var canViewCashierReports = !IsCashierSession() && HasPermission("cashier.reports.all");
+        StaffNavButton.Visibility = canViewStaff ? Visibility.Visible : Visibility.Collapsed;
+        ActivityNavButton.Visibility = canViewActivity ? Visibility.Visible : Visibility.Collapsed;
+        CashierSalesNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
+        CashierReportsNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
+        var canViewAdmin = canViewStaff || canViewActivity || canViewCashierReports;
         AdminNavigation.Visibility = canViewAdmin ? Visibility.Visible : Visibility.Collapsed;
         AdminSectionTitle.Visibility = AdminNavigation.Visibility;
         WindowTitleText.Text = isSuperAdmin ? "Dashboard Admin" : "Dashboard";
@@ -306,6 +327,7 @@ public partial class MainWindow : Window
 
     private async void StaffNav_Click(object sender, RoutedEventArgs e)
     {
+        if (!CanAccessAdminFeature("cashiers.manage")) return;
         ShowSection("Pengguna / Kasir", "Buat akun, ubah nama, dan atur status akses karyawan",
             "Pengelolaan akun kasir", "Daftar dan perubahan akun menggunakan API khusus. Password tidak dapat dibaca kembali setelah akun dibuat.");
         StaffPanel.Visibility = Visibility.Visible;
@@ -409,6 +431,7 @@ public partial class MainWindow : Window
 
     private async void ActivityNav_Click(object sender, RoutedEventArgs e)
     {
+        if (!CanAccessAdminFeature("cashier.audit.read")) return;
         ShowSection("Aktivitas Karyawan", "Pantau tindakan karyawan yang tercatat di server pusat",
             "Audit log terpusat", "Log dibaca dari server dan tidak dapat diubah dari komputer kasir. Tampilan memuat catatan terbaru yang tersedia.");
         ActivityPanel.Visibility = Visibility.Visible;
@@ -455,6 +478,7 @@ public partial class MainWindow : Window
 
     private async void ReportsNav_Click(object sender, RoutedEventArgs e)
     {
+        if (!CanAccessAdminFeature("cashier.reports.all")) return;
         ShowSection("Laporan Seluruh Kasir", "Ringkasan penjualan per karyawan dan metode pembayaran",
             "Laporan kasir", "Ringkasan berikut dibaca dari API laporan khusus kasir. Jika backend belum aktif atau izin belum tersedia, halaman akan menampilkan pesan gagal.");
         CashierReportsPanel.Visibility = Visibility.Visible;
@@ -497,6 +521,7 @@ public partial class MainWindow : Window
 
     private async void CashierSalesNav_Click(object sender, RoutedEventArgs e)
     {
+        if (!CanAccessAdminFeature("cashier.reports.all")) return;
         ShowSection("Penjualan Seluruh Kasir", "Pantau transaksi semua loket tanpa mencampur transaksi member",
             "Data POS terpisah", "Daftar ini memakai endpoint penjualan kasir khusus dan izin laporan seluruh kasir.");
         CashierSalesPanel.Visibility = Visibility.Visible;
