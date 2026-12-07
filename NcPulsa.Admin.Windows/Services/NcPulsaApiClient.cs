@@ -105,6 +105,14 @@ public sealed class NcPulsaApiClient : IDisposable
     // Cashier endpoints are implemented on the backend feature branch. These
     // methods are deliberately not wired to the live UI until that backend
     // branch is reviewed, migrated and deployed with explicit approval.
+    public async Task<JsonDocument> GetCashierMeAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Get, "api/cashier/me", null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     public async Task<PagedResult<CashierProduct>> GetCashierCatalogPageAsync(
         string? search = null, string? category = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
