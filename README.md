@@ -38,3 +38,8 @@ Backend kasir saat ini berada di branch pengembangan terpisah:
 `Ro0TN3T/ncpulsa-admin-panel` → `feature/cashier-backend-foundation`.
 
 **Penting:** endpoint tersebut belum dianggap tersedia di server produksi. Form transaksi tetap nonaktif sampai typecheck, tes unit/integrasi D1, tinjauan migration, dan persetujuan deployment selesai. Jangan mengaktifkan method transaksi hanya berdasarkan keberadaan method di aplikasi desktop.
+
+
+## Keamanan autentikasi desktop
+
+Rancangan prasyarat autentikasi native multi-komputer tersedia di [docs/DESKTOP_AUTH_SECURITY.md](docs/DESKTOP_AUTH_SECURITY.md). Header `Origin` pada client saat ini hanya kompatibilitas request, bukan identitas perangkat. Jangan gunakan aplikasi untuk transaksi produksi sampai autentikasi perangkat, pencabutan sesi, dan pengujian selesai.
