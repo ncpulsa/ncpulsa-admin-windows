@@ -113,6 +113,8 @@ public partial class MainWindow : Window
         HistoryPanel.Visibility = Visibility.Collapsed;
         CashierSalesPanel.Visibility = Visibility.Collapsed;
         CashierReportsPanel.Visibility = Visibility.Collapsed;
+        StaffPanel.Visibility = Visibility.Collapsed;
+        ActivityPanel.Visibility = Visibility.Collapsed;
         WindowTitleText.Text = title;
         SubtitleText.Text = subtitle;
         IntegrationTitleText.Text = noticeTitle;
