@@ -32,7 +32,7 @@ Panduan lengkap: [docs/DEMO_TESTING.md](docs/DEMO_TESTING.md).
 
 ## Status integrasi kasir
 
-Lapisan `NcPulsaApiClient` sudah memiliki method untuk katalog kasir, pembuatan quote, challenge persetujuan member, commit idempotent, riwayat kasir, resume reservasi `created`, dan pemeriksaan status. Method tersebut belum dipanggil oleh form UI.
+Lapisan `NcPulsaApiClient` sudah memiliki method untuk katalog kasir, pembuatan quote, challenge persetujuan member, commit idempotent, riwayat kasir, resume reservasi `created`, dan pemeriksaan status. Method tersebut juga mencakup administrasi akun kasir, daftar penjualan, laporan, dan aktivitas. Semua masih berupa lapisan koneksi; belum dipanggil oleh form UI.
 
 Backend kasir saat ini berada di branch pengembangan terpisah:
 `Ro0TN3T/ncpulsa-admin-panel` → `feature/cashier-backend-foundation`.
