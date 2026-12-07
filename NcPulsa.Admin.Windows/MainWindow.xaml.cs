@@ -663,7 +663,7 @@ public partial class MainWindow : Window
             var page = await _api.GetCashierCatalogPageAsync(search, offset: 0, limit: 100);
             ProductPicker.ItemsSource = page.Items;
             ProductPicker.DisplayMemberPath = "DisplayLabel";
-            ProductPicker.IsEnabled = false;
+            ProductPicker.IsEnabled = true;
             CatalogStatusText.Text = page.Total == 0
                 ? "Tidak ada produk aktif yang cocok dengan pencarian."
                 : $"Menampilkan {page.Items.Count:N0} dari {page.Total:N0} produk aktif • hanya pratinjau harga.";
