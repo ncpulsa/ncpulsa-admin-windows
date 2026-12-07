@@ -19,8 +19,8 @@
       <ComboBox x:Name="ProductPicker" Height="42" Margin="0,7,0,18" IsEnabled="False"/>
       <TextBlock Text="Metode pembayaran" FontWeight="SemiBold" Foreground="#34495A"/>
       <StackPanel Orientation="Horizontal" Margin="0,9,0,14">
-        <RadioButton x:Name="CashPaymentRadio" Content="Tunai" IsChecked="True" IsEnabled="False" Checked="CashPaymentRadio_Checked" Margin="0,0,28,0" FontSize="14" Foreground="#263B4A"/>
-        <RadioButton x:Name="WalletPaymentRadio" Content="Saldo Member" IsEnabled="False" Checked="WalletPaymentRadio_Checked" FontSize="14" Foreground="#263B4A"/>
+        <RadioButton x:Name="CashPaymentRadio" Content="Tunai" IsChecked="True" Checked="CashPaymentRadio_Checked" Margin="0,0,28,0" FontSize="14" Foreground="#263B4A"/>
+        <RadioButton x:Name="WalletPaymentRadio" Content="Saldo Member" Checked="WalletPaymentRadio_Checked" FontSize="14" Foreground="#263B4A"/>
       </StackPanel>
       <Border x:Name="CashPaymentDetails" Background="#F5F8FA" CornerRadius="9" Padding="14" Margin="0,0,0,12">
         <StackPanel>
