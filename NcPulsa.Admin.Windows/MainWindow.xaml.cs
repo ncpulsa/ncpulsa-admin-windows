@@ -14,6 +14,8 @@ public partial class MainWindow : Window
     private const int HistoryPageSize = 50;
     private int _historyOffset;
     private bool _isHistoryLoading;
+    private int _cashierHistoryOffset;
+    private bool _isCashierHistoryLoading;
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
@@ -45,7 +47,7 @@ public partial class MainWindow : Window
         ServiceStatusText.Text = _isDemo ? "MODE DEMO" : "LOGIN OK";
         ServiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(22, 130, 93));
         ServiceStatusHintText.Text = _isDemo ? "Offline • tidak ada data atau transaksi sungguhan." : "Sesi akun kasir terverifikasi.";
-        HistoryNavButton.Visibility = Visibility.Collapsed;
+        HistoryNavButton.Visibility = _isDemo ? Visibility.Collapsed : Visibility.Visible;
         ReceiptNavButton.Visibility = Visibility.Collapsed;
         DashboardHistoryButton.Visibility = Visibility.Collapsed;
         IntegrationTitleText.Text = _isDemo ? "Mode Demo aktif — aman untuk uji tampilan" : "Akun kasir berhasil masuk";
@@ -130,6 +132,21 @@ public partial class MainWindow : Window
 
     private async void HistoryNav_Click(object sender, RoutedEventArgs e)
     {
+        if (IsCashierSession())
+        {
+            ShowSection("Riwayat Penjualan Kasir", "Riwayat penjualan milik akun kasir ini",
+                "Riwayat kasir terpisah", "Data hanya mengambil penjualan milik akun kasir yang sedang login. Tidak mencampur transaksi member dari menu admin.");
+            DashboardContentPanel.Visibility = Visibility.Collapsed;
+            CashierFormPanel.Visibility = Visibility.Collapsed;
+            HistoryPanel.Visibility = Visibility.Visible;
+            _cashierHistoryOffset = 0;
+            HistoryGrid.Columns[1].Header = "Metode";
+            CashierHistoryActions.Visibility = Visibility.Visible;
+            await LoadCashierHistoryAsync();
+            return;
+        }
+        CashierHistoryActions.Visibility = Visibility.Collapsed;
+        HistoryGrid.Columns[1].Header = "Username";
         ShowSection("Riwayat Transaksi", "Riwayat transaksi member yang sudah tercatat di server",
             "Riwayat transaksi pusat", "Data dibaca dari API transaksi admin yang sudah tersedia. Menu ini hanya melihat transaksi, bukan membuat transaksi baru.");
         DashboardContentPanel.Visibility = Visibility.Collapsed;
@@ -137,6 +154,81 @@ public partial class MainWindow : Window
         HistoryPanel.Visibility = Visibility.Visible;
         _historyOffset = 0;
         await LoadHistoryAsync();
+    }
+
+    private async Task LoadCashierHistoryAsync(int? requestedOffset = null)
+    {
+        if (_isCashierHistoryLoading || _isDemo) return;
+        _isCashierHistoryLoading = true;
+        HistoryPreviousButton.IsEnabled = false;
+        HistoryNextButton.IsEnabled = false;
+        try
+        {
+            var selected = (HistoryStatusFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
+            var page = await _api.GetCashierHistoryPageAsync(selected, Math.Max(0, requestedOffset ?? _cashierHistoryOffset), HistoryPageSize);
+            _cashierHistoryOffset = page.Offset;
+            HistoryGrid.ItemsSource = page.Items;
+            var first = page.Total == 0 ? 0 : page.Offset + 1;
+            var last = page.Offset + page.Items.Count;
+            HistoryCountText.Text = $"{first:N0}–{last:N0} dari {page.Total:N0} penjualan";
+            HistoryPageText.Text = page.PageLabel;
+            HistoryPreviousButton.IsEnabled = page.HasPreviousPage;
+            HistoryNextButton.IsEnabled = page.HasNextPage;
+            UpdateCashierHistoryActions();
+        }
+        catch (Exception ex)
+        {
+            HistoryCountText.Text = "Gagal memuat";
+            MessageBox.Show("Riwayat penjualan kasir belum dapat dimuat. Pastikan backend kasir sudah tersedia dan akun memiliki izin riwayat.\\n\\n" + ex.Message,
+                "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _isCashierHistoryLoading = false; }
+    }
+
+    private void UpdateCashierHistoryActions()
+    {
+        if (HistoryGrid.SelectedItem is not CashierHistoryRow sale)
+        {
+            PrintCashierReceiptButton.IsEnabled = false;
+            RecheckCashierSaleButton.IsEnabled = false;
+            return;
+        }
+        PrintCashierReceiptButton.IsEnabled = string.Equals(sale.Status, "success", StringComparison.OrdinalIgnoreCase);
+        RecheckCashierSaleButton.IsEnabled = new[] { "queued", "pending", "unknown" }.Contains(sale.Status, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void HistoryGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => UpdateCashierHistoryActions();
+
+    private void PrintCashierReceipt_Click(object sender, RoutedEventArgs e)
+    {
+        if (HistoryGrid.SelectedItem is not CashierHistoryRow sale ||
+            !string.Equals(sale.Status, "success", StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("Struk hanya tersedia untuk penjualan berstatus sukses.", "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        new CashierReceiptWindow(sale) { Owner = this }.ShowDialog();
+    }
+
+    private async void RecheckCashierSale_Click(object sender, RoutedEventArgs e)
+    {
+        if (HistoryGrid.SelectedItem is not CashierHistoryRow sale ||
+            !new[] { "queued", "pending", "unknown" }.Contains(sale.Status, StringComparer.OrdinalIgnoreCase)) return;
+        if (MessageBox.Show("Cek status menggunakan referensi provider yang sama. Tidak membuat order baru. Lanjutkan?",
+            "Cek Status Penjualan", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        RecheckCashierSaleButton.IsEnabled = false;
+        try
+        {
+            using var result = await _api.RecheckCashierSaleAsync(sale.Id);
+            var message = result.RootElement.TryGetProperty("message", out var m) ? m.ToString() : "Status diperbarui.";
+            MessageBox.Show(message, "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Information);
+            await LoadCashierHistoryAsync(_cashierHistoryOffset);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Cek status gagal: " + ex.Message, "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { UpdateCashierHistoryActions(); }
     }
 
     private async Task LoadHistoryAsync(int? requestedOffset = null)
@@ -175,17 +267,20 @@ public partial class MainWindow : Window
 
     private async void RefreshHistory_Click(object sender, RoutedEventArgs e)
     {
-        await LoadHistoryAsync(0);
+        if (IsCashierSession()) await LoadCashierHistoryAsync(0);
+        else await LoadHistoryAsync(0);
     }
 
     private async void HistoryPrevious_Click(object sender, RoutedEventArgs e)
     {
-        await LoadHistoryAsync(Math.Max(0, _historyOffset - HistoryPageSize));
+        if (IsCashierSession()) await LoadCashierHistoryAsync(Math.Max(0, _cashierHistoryOffset - HistoryPageSize));
+        else await LoadHistoryAsync(Math.Max(0, _historyOffset - HistoryPageSize));
     }
 
     private async void HistoryNext_Click(object sender, RoutedEventArgs e)
     {
-        await LoadHistoryAsync(_historyOffset + HistoryPageSize);
+        if (IsCashierSession()) await LoadCashierHistoryAsync(_cashierHistoryOffset + HistoryPageSize);
+        else await LoadHistoryAsync(_historyOffset + HistoryPageSize);
     }
 
     private void ReceiptNav_Click(object sender, RoutedEventArgs e)
