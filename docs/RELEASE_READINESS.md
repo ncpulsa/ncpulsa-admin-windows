@@ -34,7 +34,8 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 
 ### B. Autentikasi dan otorisasi
 - [ ] Hapus ketergantungan autentikasi/otorisasi pada header `Origin` yang dapat dibuat oleh klien desktop; pertahankan proteksi CSRF web tanpa mengubah alur web yang berjalan.
-- [ ] Rancang autentikasi desktop/perangkat yang diverifikasi server (tanpa menanam shared secret permanen di EXE), dengan sesi berumur terbatas, pencabutan perangkat, dan rotasi kredensial.
+- [x] Rancangan autentikasi desktop/perangkat berbasis OAuth Device Authorization tersedia di [docs/DESKTOP_AUTH_DESIGN.md](DESKTOP_AUTH_DESIGN.md); belum diimplementasikan.
+- [ ] Implementasikan autentikasi desktop/perangkat yang diverifikasi server (tanpa shared secret permanen di EXE), dengan sesi berumur terbatas, pencabutan perangkat, dan rotasi kredensial.
 - [ ] Uji respons login malformed/tidak lengkap: aplikasi wajib menolak dan tidak membuka dashboard.
 - [ ] Pastikan redirect HTTP ditolak agar cookie sesi tidak diteruskan ke host lain.
 - [ ] Uji login, logout, kedaluwarsa sesi, pencabutan sesi, dan pemulihan koneksi.
