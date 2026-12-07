@@ -29,6 +29,22 @@ Di Windows x64 dengan .NET 10 SDK, jalankan `build-release.ps1` dari folder repo
 
 Panduan lengkap: [docs/DEMO_TESTING.md](docs/DEMO_TESTING.md).
 
+## Riwayat transaksi desktop
+
+Menu Riwayat Transaksi memakai paginasi server-side 50 baris per halaman, menampilkan rentang dan total data, serta tombol Sebelumnya/Berikutnya. Muat Ulang mengembalikan tampilan ke halaman pertama. Jika pemuatan gagal, posisi halaman yang terakhir berhasil dibaca tetap dipertahankan.
+
+Riwayat yang tampil saat ini adalah **riwayat transaksi member dari API admin yang sudah ada**, bukan riwayat penjualan kasir. Jangan menganggapnya sebagai laporan POS. Riwayat kasir memakai endpoint terpisah `/api/cashier/history` dan baru boleh ditampilkan setelah backend kasir diuji serta diaktifkan dengan persetujuan.
+
+### Checklist uji manual setelah build
+1. Login admin dengan akun uji yang memiliki izin membaca transaksi.
+2. Buka Riwayat Transaksi; pastikan data dan jumlah total tampil.
+3. Klik Berikutnya, lalu Sebelumnya; pastikan rentang data berubah tanpa duplikasi halaman.
+4. Ubah filter status dan klik Muat Ulang; pastikan kembali ke halaman pertama.
+5. Putuskan koneksi saat memuat halaman; pastikan aplikasi memberi pesan gagal dan tidak melompat ke nomor halaman yang belum berhasil dimuat.
+6. Login sebagai kasir; pastikan menu riwayat transaksi member tidak muncul.
+
+Build lokal tetap harus dilakukan di PC Windows dengan .NET 10 SDK. Perubahan ini belum dikompilasi di lingkungan kerja saat ini; jangan distribusikan EXE sebelum build dan checklist di atas berhasil.
+
 
 ## Status integrasi kasir
 
