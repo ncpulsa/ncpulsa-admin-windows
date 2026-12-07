@@ -40,7 +40,9 @@ public partial class LoginWindow : Window
         catch (Exception ex)
         {
             api?.Dispose();
+            PasswordBox.Clear();
             MessageBox.Show(ex.Message, "Login NcPulsa gagal", MessageBoxButton.OK, MessageBoxImage.Error);
+            PasswordBox.Focus();
         }
         finally
         {
