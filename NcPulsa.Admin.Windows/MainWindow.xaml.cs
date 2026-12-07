@@ -596,7 +596,8 @@ public partial class MainWindow : Window
         if (!CanAccessAdminFeature("cashier.reports.all"))
             return;
 
-        if (ReportTotalText.Text == "—" || ReportSuccessText.Text == "—")
+        if (ReportTotalText.Text == "—" || ReportTotalText.Text == "Memuat…" ||
+            ReportSuccessText.Text == "—" || ReportSuccessText.Text == "Memuat…")
         {
             MessageBox.Show("Muat laporan terlebih dahulu sebelum mencetak.", "Laporan kasir",
                 MessageBoxButton.OK, MessageBoxImage.Information);
