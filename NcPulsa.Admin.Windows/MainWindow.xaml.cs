@@ -71,16 +71,22 @@ public partial class MainWindow : Window
         IntegrationHintText.Text = notice;
     }
 
+    private void ShowDashboardContent()
+    {
+        DashboardContentPanel.Visibility = Visibility.Visible;
+        CashierFormPanel.Visibility = Visibility.Collapsed;
+    }
+
     private void DashboardNav_Click(object sender, RoutedEventArgs e)
     {
+        ShowDashboardContent();
         ShowSection("Dashboard", "Ringkasan operasional loket NcPulsa",
             "Koneksi server pusat", "Ringkasan ini membaca data dari API admin yang sudah tersedia. Data transaksi loket baru akan dipisahkan setelah API kasir selesai dibuat.");
     }
 
     private void TransactionsNav_Click(object sender, RoutedEventArgs e)
     {
-        ShowSection("Transaksi Baru", "Pilih layanan untuk memulai transaksi loket",
-            "Transaksi belum diaktifkan", "Form transaksi akan memakai harga dari server dan mencatat identitas kasir. Pembayaran Tunai dan Saldo Member disediakan setelah endpoint kasir dan otorisasi wallet siap diuji.");
+        OpenCashierForm("Pilih layanan");
     }
 
     private void HistoryNav_Click(object sender, RoutedEventArgs e)
@@ -116,8 +122,30 @@ public partial class MainWindow : Window
     private void OpenCashier_Click(object sender, RoutedEventArgs e)
     {
         var service = (sender as System.Windows.Controls.Button)?.Content?.ToString() ?? "Layanan";
-        ShowSection(service, "Alur transaksi loket NcPulsa",
-            "Belum terhubung ke transaksi kasir", "Layanan ini sudah disiapkan pada navigasi aplikasi. Form nomor tujuan, pilihan Tunai/Saldo Member, konfirmasi harga, dan pembayaran akan diaktifkan setelah API kasir tersedia dan lolos pengujian. Tidak ada pemotongan saldo atau pengiriman transaksi dari halaman ini.");
+        OpenCashierForm(service);
+    }
+
+    private void OpenCashierForm(string service)
+    {
+        DashboardContentPanel.Visibility = Visibility.Collapsed;
+        CashierFormPanel.Visibility = Visibility.Visible;
+        CashierServiceText.Text = service;
+        ShowSection("Transaksi Baru", "Form loket — " + service,
+            "Mode rancangan, belum terhubung", "Pilihan Tunai dan Saldo Member sudah direncanakan. Kontrol input dan proses tetap terkunci sampai API kasir tersedia.");
+    }
+
+    private void CashPaymentRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (CashPaymentDetails is null || WalletPaymentDetails is null) return;
+        CashPaymentDetails.Visibility = Visibility.Visible;
+        WalletPaymentDetails.Visibility = Visibility.Collapsed;
+    }
+
+    private void WalletPaymentRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (CashPaymentDetails is null || WalletPaymentDetails is null) return;
+        CashPaymentDetails.Visibility = Visibility.Collapsed;
+        WalletPaymentDetails.Visibility = Visibility.Visible;
     }
 
     private static long ReadNumber(JsonElement root, string name)
