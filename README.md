@@ -41,14 +41,14 @@ Riwayat yang tampil saat ini adalah **riwayat transaksi member dari API admin ya
 3. Klik Berikutnya, lalu Sebelumnya; pastikan rentang data berubah tanpa duplikasi halaman.
 4. Ubah filter status dan klik Muat Ulang; pastikan kembali ke halaman pertama.
 5. Putuskan koneksi saat memuat halaman; pastikan aplikasi memberi pesan gagal dan tidak melompat ke nomor halaman yang belum berhasil dimuat.
-6. Login sebagai kasir; pastikan menu riwayat transaksi member tidak muncul.
+6. Login sebagai kasir; pastikan menu riwayat transaksi member tidak muncul dan hanya riwayat penjualan milik kasir yang tersedia setelah backend kasir diaktifkan.
 
 Build lokal tetap harus dilakukan di PC Windows dengan .NET 10 SDK. Perubahan ini belum dikompilasi di lingkungan kerja saat ini; jangan distribusikan EXE sebelum build dan checklist di atas berhasil.
 
 
 ## Status integrasi kasir
 
-Lapisan `NcPulsaApiClient` sudah memiliki method untuk katalog kasir, pembuatan quote, challenge persetujuan member, commit idempotent, riwayat kasir, resume reservasi `created`, dan pemeriksaan status. Method tersebut juga mencakup administrasi akun kasir, daftar penjualan, laporan, dan aktivitas. Semua masih berupa lapisan koneksi; belum dipanggil oleh form UI.
+Lapisan `NcPulsaApiClient` sudah memiliki method untuk katalog kasir, pembuatan quote, challenge persetujuan member, commit idempotent, riwayat kasir, resume reservasi `created`, dan pemeriksaan status. Method tersebut juga mencakup administrasi akun kasir, daftar penjualan, laporan, dan aktivitas. Method riwayat kasir kini dihubungkan ke halaman riwayat khusus akun kasir: paginasi, filter status kasir, cek status dengan referensi yang sama, dan pratinjau/cetak struk hanya untuk status sukses. Admin tetap memakai riwayat transaksi member yang lama. Form transaksi baru dan commit penjualan masih terkunci.
 
 Backend kasir saat ini berada di branch pengembangan terpisah:
 `Ro0TN3T/ncpulsa-admin-panel` → `feature/cashier-backend-foundation`.
@@ -60,7 +60,7 @@ Backend kasir saat ini berada di branch pengembangan terpisah:
 
 Komponen `CashierReceiptWindow` menyediakan pratinjau dan dialog cetak struk dari objek `CashierHistoryRow` (data riwayat penjualan kasir), termasuk ID penjualan, tanggal, status, produk, tujuan, metode pembayaran, nominal, dan SN/referensi provider. Pencetakan ditolak kecuali status penjualan `success`.
 
-Komponen ini **belum dihubungkan ke menu Cetak Struk atau riwayat kasir**, karena endpoint kasir masih berada di branch pengembangan dan belum tersedia di produksi. Jangan mengisi struk kasir dari `TransactionHistoryRow` (transaksi member); kedua jenis data berbeda. Setelah backend kasir diuji dan disetujui, UI dapat membuka pratinjau hanya dari baris penjualan kasir yang berhasil.
+Komponen ini kini dipanggil dari tombol **Cetak Struk** pada halaman riwayat kasir. Tombol hanya aktif pada baris berstatus `success`; status pending/unknown/failed tidak dapat dicetak. Integrasi UI ini masih menunggu backend kasir diuji dan diaktifkan di produksi. Jangan mengisi struk kasir dari `TransactionHistoryRow` (transaksi member); kedua jenis data berbeda.
 
 Pengujian manual setelah integrasi:
 1. Pilih penjualan kasir berstatus sukses dari riwayat kasir.
@@ -72,3 +72,11 @@ Pengujian manual setelah integrasi:
 ## Keamanan autentikasi desktop
 
 Rancangan prasyarat autentikasi native multi-komputer tersedia di [docs/DESKTOP_AUTH_SECURITY.md](docs/DESKTOP_AUTH_SECURITY.md). Header `Origin` pada client saat ini hanya kompatibilitas request, bukan identitas perangkat. Jangan gunakan aplikasi untuk transaksi produksi sampai autentikasi perangkat, pencabutan sesi, dan pengujian selesai.
+
+
+### Status integrasi UI riwayat kasir (belum rilis)
+- Akun kasir non-demo menampilkan menu Riwayat Penjualan Kasir yang memanggil endpoint owner-scoped `GET /api/cashier/history`.
+- Filter `created/queued/pending/unknown/success/failed` hanya ditampilkan pada riwayat kasir; filter riwayat member admin tetap seperti sebelumnya.
+- Tombol **Cek Status** hanya aktif untuk `queued/pending/unknown` dan memakai referensi provider yang sama. Tidak membuat order baru.
+- Tombol **Cetak Struk** hanya aktif untuk status `success`.
+- Endpoint backend masih di branch pengembangan. Karena itu halaman ini belum dapat dipastikan berfungsi terhadap server produksi. Belum ada build/kompilasi WPF atau uji printer setelah perubahan ini; lakukan build lokal dan uji dengan akun kasir uji setelah backend disetujui.
