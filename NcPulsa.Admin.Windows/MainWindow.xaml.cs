@@ -13,6 +13,7 @@ public partial class MainWindow : Window
     private readonly bool _isDemo;
     private const int HistoryPageSize = 50;
     private int _historyOffset;
+    private bool _isHistoryLoading;
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
@@ -138,12 +139,17 @@ public partial class MainWindow : Window
         await LoadHistoryAsync();
     }
 
-    private async Task LoadHistoryAsync()
+    private async Task LoadHistoryAsync(int? requestedOffset = null)
     {
+        if (_isHistoryLoading) return;
+        _isHistoryLoading = true;
+        HistoryPreviousButton.IsEnabled = false;
+        HistoryNextButton.IsEnabled = false;
+        var targetOffset = Math.Max(0, requestedOffset ?? _historyOffset);
         try
         {
             var selected = (HistoryStatusFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
-            var page = await _api.GetTransactionsPageAsync(selected, _historyOffset, HistoryPageSize);
+            var page = await _api.GetTransactionsPageAsync(selected, targetOffset, HistoryPageSize);
             _historyOffset = page.Offset;
             HistoryGrid.ItemsSource = page.Items;
             var first = page.Total == 0 ? 0 : page.Offset + 1;
@@ -155,31 +161,31 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            HistoryGrid.ItemsSource = null;
             HistoryCountText.Text = "Gagal memuat";
-            HistoryPreviousButton.IsEnabled = false;
+            HistoryPreviousButton.IsEnabled = _historyOffset > 0;
             HistoryNextButton.IsEnabled = false;
             MessageBox.Show("Riwayat transaksi tidak dapat dimuat. Pastikan akun memiliki izin melihat transaksi.\\n\\n" + ex.Message,
                 "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _isHistoryLoading = false;
         }
     }
 
     private async void RefreshHistory_Click(object sender, RoutedEventArgs e)
     {
-        _historyOffset = 0;
-        await LoadHistoryAsync();
+        await LoadHistoryAsync(0);
     }
 
     private async void HistoryPrevious_Click(object sender, RoutedEventArgs e)
     {
-        _historyOffset = Math.Max(0, _historyOffset - HistoryPageSize);
-        await LoadHistoryAsync();
+        await LoadHistoryAsync(Math.Max(0, _historyOffset - HistoryPageSize));
     }
 
     private async void HistoryNext_Click(object sender, RoutedEventArgs e)
     {
-        _historyOffset += HistoryPageSize;
-        await LoadHistoryAsync();
+        await LoadHistoryAsync(_historyOffset + HistoryPageSize);
     }
 
     private void ReceiptNav_Click(object sender, RoutedEventArgs e)
