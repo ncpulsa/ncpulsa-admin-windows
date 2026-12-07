@@ -26,7 +26,8 @@ public partial class MainWindow : Window
             ? _session.Username : _session.DisplayName;
         RoleText.Text = _session.Role.ToUpperInvariant();
         var isSuperAdmin = string.Equals(_session.Role, "Super Admin", StringComparison.OrdinalIgnoreCase);
-        AdminNavigation.Visibility = isSuperAdmin ? Visibility.Visible : Visibility.Collapsed;
+        var canViewAdmin = isSuperAdmin || _session.Permissions.Any(p => p is "users.manage" or "reports.read" or "settings.manage");
+        AdminNavigation.Visibility = canViewAdmin ? Visibility.Visible : Visibility.Collapsed;
         AdminSectionTitle.Visibility = AdminNavigation.Visibility;
         WindowTitleText.Text = isSuperAdmin ? "Dashboard Admin" : "Dashboard";
         SubtitleText.Text = isSuperAdmin
@@ -60,6 +61,63 @@ public partial class MainWindow : Window
             ServiceStatusHintText.Text = "Gagal mengambil data server";
             IntegrationHintText.Text = "Login berhasil, tetapi dashboard gagal dimuat: " + ex.Message;
         }
+    }
+
+    private void ShowSection(string title, string subtitle, string noticeTitle, string notice)
+    {
+        WindowTitleText.Text = title;
+        SubtitleText.Text = subtitle;
+        IntegrationTitleText.Text = noticeTitle;
+        IntegrationHintText.Text = notice;
+    }
+
+    private void DashboardNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Dashboard", "Ringkasan operasional loket NcPulsa",
+            "Koneksi server pusat", "Ringkasan ini membaca data dari API admin yang sudah tersedia. Data transaksi loket baru akan dipisahkan setelah API kasir selesai dibuat.");
+    }
+
+    private void TransactionsNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Transaksi Baru", "Pilih layanan untuk memulai transaksi loket",
+            "Transaksi belum diaktifkan", "Form transaksi akan memakai harga dari server dan mencatat identitas kasir. Pembayaran Tunai dan Saldo Member disediakan setelah endpoint kasir dan otorisasi wallet siap diuji.");
+    }
+
+    private void HistoryNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Riwayat Transaksi", "Riwayat transaksi sesuai hak akses akun",
+            "Menunggu API riwayat kasir", "Kasir hanya boleh melihat transaksi miliknya. Admin berwenang dapat melihat seluruh kasir. Endpoint riwayat khusus kasir belum tersedia.");
+    }
+
+    private void ReceiptNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Cetak Struk", "Cetak ulang bukti transaksi loket",
+            "Cetak struk belum diaktifkan", "Fitur cetak akan mengambil data transaksi yang sudah tersimpan di server. Tidak ada struk palsu atau transaksi contoh yang dicetak.");
+    }
+
+    private void StaffNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Pengguna / Kasir", "Kelola akun karyawan dan status akses",
+            "Menunggu API pengelolaan kasir", "Admin nantinya dapat membuat akun kasir, mengatur hak akses, dan menonaktifkan akun. Role Kasir belum tersedia di backend saat ini.");
+    }
+
+    private void ActivityNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Aktivitas Karyawan", "Pantau login, logout, dan aktivitas loket",
+            "Menunggu audit log kasir", "Aktivitas akan dicatat oleh server agar tidak dapat dimanipulasi dari komputer kasir. Endpoint audit khusus karyawan belum tersedia.");
+    }
+
+    private void ReportsNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Laporan Seluruh Kasir", "Ringkasan penjualan per karyawan dan metode pembayaran",
+            "Menunggu laporan kasir", "Laporan akan memisahkan penerimaan Tunai dan pembayaran Saldo Member. Data belum ditampilkan karena backend kasir belum dibuat.");
+    }
+
+    private void OpenCashier_Click(object sender, RoutedEventArgs e)
+    {
+        var service = (sender as System.Windows.Controls.Button)?.Content?.ToString() ?? "Layanan";
+        ShowSection(service, "Alur transaksi loket NcPulsa",
+            "Belum terhubung ke transaksi kasir", "Layanan ini sudah disiapkan pada navigasi aplikasi. Form nomor tujuan, pilihan Tunai/Saldo Member, konfirmasi harga, dan pembayaran akan diaktifkan setelah API kasir tersedia dan lolos pengujian. Tidak ada pemotongan saldo atau pengiriman transaksi dari halaman ini.");
     }
 
     private static long ReadNumber(JsonElement root, string name)
