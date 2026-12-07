@@ -201,6 +201,82 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+
+    // Admin-only cashier management/reporting. The backend remains the
+    // authority for these permissions; hiding a desktop menu is not security.
+    public async Task<JsonDocument> GetCashierStaffAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Get, "api/cashiers/staff", null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> CreateCashierStaffAsync(
+        string username, string displayName, string email, string password,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new {
+            username, display_name = displayName, email, password
+        });
+        using var response = await SendAsync(HttpMethod.Post, "api/cashiers/staff", payload, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> UpdateCashierStaffAsync(
+        string cashierId, string? status = null, string? displayName = null,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new { status, display_name = displayName });
+        using var response = await SendAsync(HttpMethod.Patch,
+            "api/cashiers/staff/" + Uri.EscapeDataString(cashierId), payload, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> GetCashierSalesAsync(
+        string? from = null, string? to = null, string? status = null,
+        string? cashierId = null, CancellationToken cancellationToken = default)
+    {
+        var query = "api/cashiers/sales?limit=100&offset=0";
+        if (!string.IsNullOrWhiteSpace(from)) query += "&from=" + Uri.EscapeDataString(from);
+        if (!string.IsNullOrWhiteSpace(to)) query += "&to=" + Uri.EscapeDataString(to);
+        if (!string.IsNullOrWhiteSpace(status)) query += "&status=" + Uri.EscapeDataString(status);
+        if (!string.IsNullOrWhiteSpace(cashierId)) query += "&cashier_id=" + Uri.EscapeDataString(cashierId);
+        using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> GetCashierReportsAsync(
+        string? from = null, string? to = null, CancellationToken cancellationToken = default)
+    {
+        var query = "api/cashiers/reports";
+        var parameters = new List<string>();
+        if (!string.IsNullOrWhiteSpace(from)) parameters.Add("from=" + Uri.EscapeDataString(from));
+        if (!string.IsNullOrWhiteSpace(to)) parameters.Add("to=" + Uri.EscapeDataString(to));
+        if (parameters.Count > 0) query += "?" + string.Join("&", parameters);
+        using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> GetCashierActivityAsync(
+        int limit = 50, CancellationToken cancellationToken = default)
+    {
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        using var response = await SendAsync(HttpMethod.Get,
+            "api/cashiers/activity?limit=" + safeLimit, null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     private static string ReadText(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : "";
 
