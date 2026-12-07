@@ -112,6 +112,32 @@
   </DockPanel>
  </Grid>
 </Border>
+<Border x:Name="ActivityPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="18">
+ <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Grid.Row="0" Margin="0,0,0,14">
+   <StackPanel DockPanel.Dock="Left">
+    <TextBlock Text="LOG AKTIVITAS KARYAWAN" FontWeight="Bold" Foreground="#176A78"/>
+    <TextBlock Text="Catatan tindakan kasir yang disimpan server pusat" Foreground="#718096" FontSize="11" Margin="0,4,0,0"/>
+   </StackPanel>
+   <Button Content="Muat Ulang" Click="RefreshCashierActivity_Click" DockPanel.Dock="Right" Padding="15,7" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
+  </DockPanel>
+  <DataGrid x:Name="CashierActivityGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" RowHeight="38" GridLinesVisibility="Horizontal" AlternatingRowBackground="#F7FAFC">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Waktu" Binding="{Binding CreatedAt}" Width="155"/>
+    <DataGridTextColumn Header="Karyawan" Binding="{Binding AdminName}" Width="150"/>
+    <DataGridTextColumn Header="Username" Binding="{Binding AdminUsername}" Width="125"/>
+    <DataGridTextColumn Header="Aktivitas" Binding="{Binding Action}" Width="155"/>
+    <DataGridTextColumn Header="Objek" Binding="{Binding Entity}" Width="105"/>
+    <DataGridTextColumn Header="ID Objek" Binding="{Binding EntityId}" Width="170"/>
+    <DataGridTextColumn Header="Detail" Binding="{Binding Details}" Width="*"/>
+   </DataGrid.Columns>
+  </DataGrid>
+  <DockPanel Grid.Row="2" Margin="0,12,0,0">
+   <TextBlock x:Name="CashierActivityCountText" Text="Menunggu data aktivitas" VerticalAlignment="Center" Foreground="#718096"/>
+   <TextBlock Text="Data berasal dari log server, bukan catatan lokal komputer." DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#718096" FontSize="11"/>
+  </DockPanel>
+ </Grid>
+</Border>
 <Border x:Name="HistoryPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="18">
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
