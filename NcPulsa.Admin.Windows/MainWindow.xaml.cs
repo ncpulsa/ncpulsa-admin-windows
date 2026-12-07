@@ -1071,6 +1071,15 @@ public partial class MainWindow : Window
     {
         if (ProductPicker.SelectedItem is not CashierProduct product)
         {
+            CashierPostpaidPanel.Visibility = Visibility.Collapsed;
+            CashierPostpaidInquiryButton.IsEnabled = false;
+            CashierPostpaidPayButton.IsEnabled = false;
+            PostpaidCustomerNameText.Text = "—";
+            PostpaidPeriodText.Text = "—";
+            PostpaidTariffText.Text = "—";
+            PostpaidBillAmountText.Text = "—";
+            PostpaidAdminFeeText.Text = "—";
+            PostpaidTotalAmountText.Text = "—";
             SelectedProductNameText.Text = "Belum ada produk dipilih";
             SelectedProductPriceText.Text = "Harga jual: —";
             SelectedProductTypeText.Text = "Jenis layanan: —";
@@ -1084,10 +1093,23 @@ public partial class MainWindow : Window
             : "Harga jual belum valid";
         SelectedProductTypeText.Text = "Jenis layanan: " + (string.IsNullOrWhiteSpace(product.ProductType) ? "Tidak diketahui" : product.ProductType);
         var isPrepaid = string.Equals(product.ProductType, "prepaid", StringComparison.OrdinalIgnoreCase);
+        var isPostpaid = string.Equals(product.ProductType, "postpaid", StringComparison.OrdinalIgnoreCase);
+        CashierPostpaidPanel.Visibility = isPostpaid ? Visibility.Visible : Visibility.Collapsed;
+        CashierPostpaidInquiryButton.IsEnabled = false;
+        CashierPostpaidPayButton.IsEnabled = false;
         SelectedProductEligibilityText.Text = isPrepaid
             ? "Produk prabayar. Ini hanya pratinjau; belum ada penawaran atau transaksi yang dibuat."
-            : "Produk pascabayar / jenis lain belum didukung pada alur kasir prabayar. Tidak dapat diproses dari halaman ini.";
-        SelectedProductEligibilityText.Foreground = isPrepaid ? System.Windows.Media.Brushes.SeaGreen : System.Windows.Media.Brushes.DarkOrange;
+            : isPostpaid
+                ? "Produk pascabayar dipisahkan dari prabayar. Alur cek tagihan dan rincian sudah disiapkan; aktivasi menunggu autentikasi desktop serta deployment backend yang disetujui."
+                : "Jenis layanan ini belum didukung pada alur kasir.";
+        SelectedProductEligibilityText.Foreground = isPrepaid || isPostpaid ? System.Windows.Media.Brushes.SeaGreen : System.Windows.Media.Brushes.DarkOrange;
+        PostpaidCustomerNameText.Text = "—";
+        PostpaidPeriodText.Text = "—";
+        PostpaidTariffText.Text = "—";
+        PostpaidBillAmountText.Text = "—";
+        PostpaidAdminFeeText.Text = "—";
+        PostpaidTotalAmountText.Text = "—";
+        PostpaidInquiryStatusText.Text = "Belum ada hasil inquiry. Fitur akan aktif setelah autentikasi desktop dan backend disetujui.";
     }
 
     private async void SearchCatalog_Click(object sender, RoutedEventArgs e)
