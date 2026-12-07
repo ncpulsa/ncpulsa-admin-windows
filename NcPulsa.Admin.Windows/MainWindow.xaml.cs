@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private int _cashierSalesOffset;
     private bool _isCashierSalesLoading;
     private bool _isStaffLoading;
+    private bool _isActivityLoading;
     private List<CashierStaffItem> _cashierStaff = new();
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
@@ -404,11 +405,51 @@ public partial class MainWindow : Window
             await ChangeSelectedCashierAsync(displayName: dialog.NewName.Trim());
     }
 
-    private void ActivityNav_Click(object sender, RoutedEventArgs e)
+    private async void ActivityNav_Click(object sender, RoutedEventArgs e)
     {
-        ShowSection("Aktivitas Karyawan", "Pantau login, logout, dan aktivitas loket",
-            "Menunggu audit log kasir", "Aktivitas akan dicatat oleh server agar tidak dapat dimanipulasi dari komputer kasir. Endpoint aktivitas kasir sudah disiapkan di branch backend; belum aktif di server produksi.");
+        ShowSection("Aktivitas Karyawan", "Pantau tindakan karyawan yang tercatat di server pusat",
+            "Audit log terpusat", "Log dibaca dari server dan tidak dapat diubah dari komputer kasir. Tampilan memuat catatan terbaru yang tersedia.");
+        ActivityPanel.Visibility = Visibility.Visible;
+        await LoadCashierActivityAsync();
     }
+
+    private async Task LoadCashierActivityAsync()
+    {
+        if (_isDemo || _isActivityLoading) return;
+        _isActivityLoading = true;
+        try
+        {
+            using var data = await _api.GetCashierActivityAsync(100);
+            var root = data.RootElement;
+            var rows = new List<CashierActivityItem>();
+            if (root.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var row in items.EnumerateArray())
+                {
+                    var details = row.TryGetProperty("details", out var detailValue) &&
+                        detailValue.ValueKind != JsonValueKind.Null
+                        ? detailValue.ValueKind == JsonValueKind.String ? detailValue.GetString() ?? "" : detailValue.GetRawText()
+                        : "";
+                    rows.Add(new CashierActivityItem(
+                        JsonString(row, "created_at"), JsonString(row, "admin_name"),
+                        JsonString(row, "admin_username"), JsonString(row, "action"),
+                        JsonString(row, "entity"), JsonString(row, "entity_id"), details));
+                }
+            }
+            CashierActivityGrid.ItemsSource = rows;
+            CashierActivityCountText.Text = $"{rows.Count:N0} aktivitas terbaru";
+        }
+        catch (Exception ex)
+        {
+            CashierActivityCountText.Text = "Gagal memuat aktivitas";
+            MessageBox.Show("Log aktivitas belum dapat dimuat. Pastikan backend tersedia dan akun memiliki izin cashier.audit.read.\\n\\n" + ex.Message,
+                "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _isActivityLoading = false; }
+    }
+
+    private async void RefreshCashierActivity_Click(object sender, RoutedEventArgs e)
+        => await LoadCashierActivityAsync();
 
     private async void ReportsNav_Click(object sender, RoutedEventArgs e)
     {
@@ -530,6 +571,7 @@ public partial class MainWindow : Window
     }
 
     private sealed record CashierStaffItem(string Id, string DisplayName, string Username, string Email, string Status, string LastLogin, string CreatedAt);
+    private sealed record CashierActivityItem(string CreatedAt, string AdminName, string AdminUsername, string Action, string Entity, string EntityId, string Details);
 
     private static long ReadNumber(JsonElement root, string name)
     {
