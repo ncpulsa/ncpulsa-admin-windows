@@ -1,6 +1,6 @@
 # Rancangan Shift Kasir NcPulsa
 
-Status: rancangan, belum diimplementasikan dan belum terhubung ke server.
+Status: source UI Windows dan API backend pengembangan sudah ditambahkan. Belum dikompilasi, diuji end-to-end, atau diaktifkan di server.
 
 ## Tujuan
 
@@ -23,6 +23,7 @@ Mencatat pergantian tanggung jawab kasir secara terpusat untuk beberapa komputer
 - POST /api/cashier/shifts/open: membuka shift dengan modal awal dan identitas loket yang diizinkan.
 - POST /api/cashier/shifts/:id/close: menutup shift dengan jumlah kas hasil hitung.
 - GET /api/cashier/shifts/history: riwayat shift milik kasir.
+- GET /api/cashiers/shifts: rincian shift seluruh kasir untuk admin dengan permission laporan.
 - Admin: endpoint terpisah untuk melihat seluruh shift dan rekonsiliasi; permission khusus harus diperiksa server-side.
 
 ## Aturan keamanan dan konsistensi
@@ -38,13 +39,14 @@ Mencatat pergantian tanggung jawab kasir secara terpusat untuk beberapa komputer
 - Semua buka/tutup/koreksi dicatat ke audit log.
 - Tidak menyimpan modal awal atau hasil hitung hanya di PC, agar beberapa komputer memiliki sumber data yang sama.
 
-## Syarat implementasi
+## Status dan syarat rilis
 
-- Tambahkan migration baru pada branch backend kasir, bukan ke database produksi.
-- Tambahkan unit test, SQLite/D1 integration test, concurrency test untuk dua permintaan buka shift, close idempotency, dan perhitungan kas.
-- Tambahkan DTO dan UI WPF untuk buka shift, ringkasan shift aktif, tutup shift, dan histori.
-- Uji dengan dua akun kasir dan beberapa PC staging.
-- Jangan mengaktifkan commit transaksi POS sampai shift enforcement server-side selesai dan seluruh gerbang rilis disetujui.
+- Migration draft `database/migrations/0025_cashier_shifts.sql` sudah dibuat pada branch backend pengembangan; belum dijalankan pada database mana pun.
+- API buka/tutup/current/history dan rincian admin sudah ditambahkan pada branch backend pengembangan.
+- Windows memiliki kontrol buka/tutup shift, status aktif, histori shift, ringkasan admin, dan rincian seluruh kasir.
+- Regression test SQLite sudah ditulis untuk batas satu shift aktif, perhitungan kas, penutupan idempotent, dan penolakan tutup saat transaksi belum final; belum dijalankan pada full repository fixture atau D1.
+- Wajib kompilasi TypeScript dan WPF, lalu uji dua akun kasir pada dua PC staging, dua permintaan buka bersamaan, status pending/unknown, close idempotency, dan selisih kas.
+- Jangan mengaktifkan transaksi POS di produksi sampai desktop authentication dan seluruh gerbang rilis disetujui.
 
 ## Belum termasuk
 
