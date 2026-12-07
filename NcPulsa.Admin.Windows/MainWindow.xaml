@@ -15,7 +15,13 @@
       <TextBlock x:Name="CashierServiceText" Text="Pulsa" FontSize="23" FontWeight="Bold" Foreground="#172B3A" Margin="0,5,0,18"/>
       <TextBlock Text="Nomor tujuan / ID pelanggan" FontWeight="SemiBold" Foreground="#34495A"/>
       <TextBox x:Name="DestinationInput" Height="42" FontSize="15" Padding="10" Margin="0,7,0,15" IsEnabled="False" ToolTip="Akan aktif setelah API katalog kasir tersedia"/>
-      <TextBlock Text="Pilih produk" FontWeight="SemiBold" Foreground="#34495A"/>
+      <TextBlock Text="Cari produk" FontWeight="SemiBold" Foreground="#34495A"/>
+      <DockPanel Margin="0,7,0,5">
+        <Button x:Name="CatalogSearchButton" Content="Cari" Click="SearchCatalog_Click" DockPanel.Dock="Right" Width="78" Height="38" Margin="8,0,0,0" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
+        <TextBox x:Name="CatalogSearchInput" Height="38" Padding="9" ToolTip="Cari nama atau kode produk"/>
+      </DockPanel>
+      <TextBlock x:Name="CatalogStatusText" Text="Katalog belum dimuat." Foreground="#718096" FontSize="11" Margin="0,0,0,9" TextWrapping="Wrap"/>
+      <TextBlock Text="Daftar produk (pratinjau)" FontWeight="SemiBold" Foreground="#34495A"/>
       <ComboBox x:Name="ProductPicker" Height="42" Margin="0,7,0,18" IsEnabled="False"/>
       <TextBlock Text="Metode pembayaran" FontWeight="SemiBold" Foreground="#34495A"/>
       <StackPanel Orientation="Horizontal" Margin="0,9,0,14">
@@ -36,7 +42,7 @@
         </StackPanel>
       </Border>
       <Border Background="#FFF7E8" CornerRadius="9" Padding="13" Margin="0,0,0,14">
-        <TextBlock Text="Mode rancangan: katalog, input, dan pembayaran masih dikunci. Belum ada transaksi yang dikirim dan saldo tidak akan terpotong." Foreground="#8A5B16" TextWrapping="Wrap" FontSize="12"/>
+        <TextBlock Text="Mode baca saja: produk dan harga diambil dari server. Input tujuan, pembayaran, proses transaksi, dan pemotongan saldo tetap dikunci." Foreground="#8A5B16" TextWrapping="Wrap" FontSize="12"/>
       </Border>
       <Button Content="PROSES TRANSAKSI" Height="46" IsEnabled="False" Background="#17A2B8" Foreground="White" FontWeight="Bold" BorderThickness="0"/>
     </StackPanel>
