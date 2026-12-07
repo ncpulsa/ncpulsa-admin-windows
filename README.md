@@ -103,3 +103,18 @@ Rancangan prasyarat autentikasi native multi-komputer tersedia di [docs/DESKTOP_
 - Kolom menampilkan waktu, nama/username admin, tindakan, objek, ID objek, dan detail audit yang dikembalikan server.
 - Endpoint dibatasi izin server `cashier.audit.read`; UI tidak membuat atau mengubah log.
 - Aktivitas hanya tersedia setelah backend branch pengembangan ditinjau, diuji, dimigrasikan dan dideploy secara terpisah. Kode desktop belum dikompilasi atau diuji terhadap server nyata.
+
+
+## Visibilitas menu dan pemeriksaan izin desktop
+
+Menu administrasi desktop sekarang ditampilkan berdasarkan izin spesifik dari sesi server:
+- `cashiers.manage`: akun karyawan/kasir.
+- `cashier.audit.read`: aktivitas karyawan.
+- `cashier.reports.all`: penjualan seluruh kasir dan laporan seluruh kasir.
+- Super Admin dapat melihat seluruh menu administrasi tersebut.
+
+Handler halaman juga memeriksa izin sebelum membuka halaman. Pemeriksaan desktop ini hanya lapisan pengalaman pengguna; backend wajib tetap memvalidasi izin pada setiap endpoint. Aplikasi tidak menyediakan editor pemberian izin/role karena perubahan role harus ditentukan oleh kebijakan dan endpoint admin server yang telah diaudit.
+
+## Syarat sebelum rilis operasional
+
+Lihat [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md). Status saat ini masih **belum siap transaksi produksi**: backend kasir masih di branch pengembangan, migrasi belum diterapkan, endpoint belum dideploy, dan aplikasi WPF belum dibuild serta diuji pada PC Windows. Jangan mengaktifkan proses penjualan atau mengubah sistem produksi sampai seluruh gerbang rilis dipenuhi.
