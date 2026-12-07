@@ -11,8 +11,11 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 - Backend POS berada di branch pengembangan `feature/cashier-backend-foundation`.
 - Migration cashier belum diterapkan ke D1 produksi.
 - Worker belum dideploy dengan endpoint POS.
-- Source WPF belum dikompilasi setelah rangkaian perubahan terakhir.\n- Login desktop sekarang menolak respons identitas yang tidak lengkap; cookie sesi tetap hanya disimpan dalam memori dan HTTP redirect otomatis dinonaktifkan.
-- HTTP client/sesi desktop dibuang ketika jendela utama ditutup, termasuk penutupan biasa; kolom password dibersihkan setelah login gagal.\n- **Penghambat keamanan yang masih terbuka:** desktop saat ini mengirim header `Origin` web panel untuk kompatibilitas Worker. Header `Origin` yang ditulis aplikasi desktop bukan bukti identitas perangkat dan tidak boleh dipakai sebagai autentikasi. Sebelum desktop boleh melakukan operasi tulis/penjualan, sediakan autentikasi desktop yang diverifikasi server dan pisahkan dari mekanisme proteksi CSRF web.
+- Source WPF belum dikompilasi setelah rangkaian perubahan terakhir.
+- Ekspor CSV halaman penjualan kasir dan cetak laporan melalui printer Windows (termasuk Microsoft Print to PDF) sudah ditambahkan; keduanya belum diuji pada PC Windows.
+- Login desktop sekarang menolak respons identitas yang tidak lengkap; cookie sesi tetap hanya disimpan dalam memori dan HTTP redirect otomatis dinonaktifkan.
+- HTTP client/sesi desktop dibuang ketika jendela utama ditutup, termasuk penutupan biasa; kolom password dibersihkan setelah login gagal.
+- **Penghambat keamanan yang masih terbuka:** desktop saat ini mengirim header `Origin` web panel untuk kompatibilitas Worker. Header `Origin` yang ditulis aplikasi desktop bukan bukti identitas perangkat dan tidak boleh dipakai sebagai autentikasi. Sebelum desktop boleh melakukan operasi tulis/penjualan, sediakan autentikasi desktop yang diverifikasi server dan pisahkan dari mekanisme proteksi CSRF web.
 - Tidak ada transaksi produksi atau perubahan pada Worker, D1, panel web, maupun APK sebagai bagian pekerjaan ini.
 
 ## Gerbang wajib sebelum rilis
@@ -25,9 +28,14 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 - [ ] Uji mode demo dan navigasi semua halaman.
 - [ ] Uji skala layar, resolusi, dan ukuran font pada beberapa PC.
 - [ ] Uji printer thermal 58 mm, 80 mm, dan printer Windows standar.
+- [ ] Uji ekspor CSV pada Excel/LibreOffice, termasuk teks berawalan formula dan karakter khusus.
+- [ ] Uji cetak laporan ke Microsoft Print to PDF dan printer fisik; pastikan seluruh halaman terbaca.
 
 ### B. Autentikasi dan otorisasi
-- [ ] Hapus ketergantungan autentikasi/otorisasi pada header `Origin` yang dapat dibuat oleh klien desktop; pertahankan proteksi CSRF web tanpa mengubah alur web yang berjalan.\n- [ ] Rancang autentikasi desktop/perangkat yang diverifikasi server (tanpa menanam shared secret permanen di EXE), dengan sesi berumur terbatas, pencabutan perangkat, dan rotasi kredensial.\n- [ ] Uji respons login malformed/tidak lengkap: aplikasi wajib menolak dan tidak membuka dashboard.\n- [ ] Pastikan redirect HTTP ditolak agar cookie sesi tidak diteruskan ke host lain.
+- [ ] Hapus ketergantungan autentikasi/otorisasi pada header `Origin` yang dapat dibuat oleh klien desktop; pertahankan proteksi CSRF web tanpa mengubah alur web yang berjalan.
+- [ ] Rancang autentikasi desktop/perangkat yang diverifikasi server (tanpa menanam shared secret permanen di EXE), dengan sesi berumur terbatas, pencabutan perangkat, dan rotasi kredensial.
+- [ ] Uji respons login malformed/tidak lengkap: aplikasi wajib menolak dan tidak membuka dashboard.
+- [ ] Pastikan redirect HTTP ditolak agar cookie sesi tidak diteruskan ke host lain.
 - [ ] Uji login, logout, kedaluwarsa sesi, pencabutan sesi, dan pemulihan koneksi.
 - [ ] Pastikan endpoint server memeriksa permission pada setiap request.
 - [ ] Uji akun tanpa izin: endpoint harus menolak meskipun request dikirim manual.
