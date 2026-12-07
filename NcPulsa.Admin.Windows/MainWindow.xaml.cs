@@ -140,12 +140,18 @@ public partial class MainWindow : Window
             CashierFormPanel.Visibility = Visibility.Collapsed;
             HistoryPanel.Visibility = Visibility.Visible;
             _cashierHistoryOffset = 0;
+            CreatedStatusFilterItem.Visibility = Visibility.Visible;
+            QueuedStatusFilterItem.Visibility = Visibility.Visible;
+            UnknownStatusFilterItem.Visibility = Visibility.Visible;
             HistoryGrid.Columns[1].Header = "Metode";
             CashierHistoryActions.Visibility = Visibility.Visible;
             await LoadCashierHistoryAsync();
             return;
         }
         CashierHistoryActions.Visibility = Visibility.Collapsed;
+        CreatedStatusFilterItem.Visibility = Visibility.Collapsed;
+        QueuedStatusFilterItem.Visibility = Visibility.Collapsed;
+        UnknownStatusFilterItem.Visibility = Visibility.Collapsed;
         HistoryGrid.Columns[1].Header = "Username";
         ShowSection("Riwayat Transaksi", "Riwayat transaksi member yang sudah tercatat di server",
             "Riwayat transaksi pusat", "Data dibaca dari API transaksi admin yang sudah tersedia. Menu ini hanya melihat transaksi, bukan membuat transaksi baru.");
