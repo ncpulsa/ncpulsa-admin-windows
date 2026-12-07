@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text;
+using Microsoft.Win32;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
@@ -627,6 +629,76 @@ public partial class MainWindow : Window
                 "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally { _isCashierSalesLoading = false; }
+    }
+
+    private void ExportCashierSales_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanAccessAdminFeature("cashier.reports.all"))
+            return;
+
+        if (CashierSalesGrid.ItemsSource is not IEnumerable<CashierAdminSale> rows)
+        {
+            MessageBox.Show("Belum ada data penjualan yang dapat diekspor.", "Ekspor CSV",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var snapshot = rows.ToList();
+        if (snapshot.Count == 0)
+        {
+            MessageBox.Show("Halaman ini tidak memiliki data penjualan.", "Ekspor CSV",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Simpan laporan penjualan kasir",
+            FileName = $"NcPulsa-Penjualan-Kasir-{DateTime.Now:yyyyMMdd-HHmm}.csv",
+            DefaultExt = ".csv",
+            Filter = "CSV UTF-8 (*.csv)|*.csv",
+            AddExtension = true,
+            OverwritePrompt = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var csv = new StringBuilder();
+            csv.AppendLine("ID Penjualan,Tanggal,ID Kasir,Nama Kasir,Username,Produk,Tujuan,Metode Pembayaran,Harga Jual,Laba,Status,SN Provider,Referensi Provider");
+            foreach (var sale in snapshot)
+            {
+                var fields = new[]
+                {
+                    sale.Id, sale.CreatedAt, sale.CashierId, sale.CashierName, sale.CashierUsername,
+                    sale.ProductName, sale.Destination, sale.PaymentLabel,
+                    sale.SellingPrice.ToString(CultureInfo.InvariantCulture),
+                    sale.Profit.ToString(CultureInfo.InvariantCulture), sale.Status,
+                    sale.ProviderSerial, sale.ProviderReference
+                };
+                csv.AppendLine(string.Join(",", fields.Select(CsvField)));
+            }
+
+            // Excel-compatible UTF-8 BOM; values are escaped and formula-like
+            // text is neutralized to avoid CSV formula injection.
+            File.WriteAllText(dialog.FileName, csv.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            MessageBox.Show($"Berhasil mengekspor {snapshot.Count:N0} baris dari halaman yang sedang tampil.\n\nFile: {dialog.FileName}",
+                "Ekspor CSV", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("File CSV gagal disimpan. Periksa lokasi dan izin folder.\n\n" + ex.Message,
+                "Ekspor CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static string CsvField(string? value)
+    {
+        var safe = value ?? string.Empty;
+        if (safe.Length > 0 && (safe[0] == '=' || safe[0] == '+' || safe[0] == '-' ||
+                                safe[0] == '@' || safe[0] == '\\t' || safe[0] == '\\r'))
+            safe = "'" + safe;
+        return "\"" + safe.Replace("\"", "\"\"") + "\"";
     }
 
     private async void CashierSalesFilter_Click(object sender, RoutedEventArgs e) => await LoadCashierSalesAsync(0);
