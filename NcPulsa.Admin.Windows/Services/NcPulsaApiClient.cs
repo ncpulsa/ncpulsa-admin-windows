@@ -95,7 +95,7 @@ public sealed class NcPulsaApiClient : IDisposable
     // Cashier endpoints are implemented on the backend feature branch. These
     // methods are deliberately not wired to the live UI until that backend
     // branch is reviewed, migrated and deployed with explicit approval.
-    public async Task<List<CashierProduct>> GetCashierCatalogAsync(
+    public async Task<PagedResult<CashierProduct>> GetCashierCatalogPageAsync(
         string? search = null, string? category = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
     {
@@ -107,14 +107,22 @@ public sealed class NcPulsaApiClient : IDisposable
         using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
         using var json = await ReadJsonAsync(response, cancellationToken);
         EnsureSuccess(response, json);
-        if (!json.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
-            return new List<CashierProduct>();
-        return items.EnumerateArray().Select(item => new CashierProduct(
-            ReadText(item, "id"), ReadText(item, "name"), ReadText(item, "brand"),
-            ReadText(item, "product_type"), ReadLong(item, "selling_price"),
-            ReadText(item, "category_name"), ReadText(item, "category_slug")
-        )).ToList();
+        var root = json.RootElement;
+        var items = root.TryGetProperty("items", out var value) && value.ValueKind == JsonValueKind.Array
+            ? value.EnumerateArray().Select(item => new CashierProduct(
+                ReadText(item, "id"), ReadText(item, "name"), ReadText(item, "brand"),
+                ReadText(item, "product_type"), ReadLong(item, "selling_price"),
+                ReadText(item, "category_name"), ReadText(item, "category_slug")
+            )).ToList()
+            : new List<CashierProduct>();
+        return new PagedResult<CashierProduct>(items, ReadInt(root, "total", items.Count),
+            ReadInt(root, "limit", safeLimit), ReadInt(root, "offset", safeOffset));
     }
+
+    public async Task<List<CashierProduct>> GetCashierCatalogAsync(
+        string? search = null, string? category = null, int offset = 0, int limit = 100,
+        CancellationToken cancellationToken = default)
+        => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items;
 
     public async Task<JsonDocument> CreateCashierQuoteAsync(
         string productId, string destination, string paymentMethod, string? memberId = null,
@@ -167,7 +175,7 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
-    public async Task<List<CashierHistoryRow>> GetCashierHistoryAsync(
+    public async Task<PagedResult<CashierHistoryRow>> GetCashierHistoryPageAsync(
         string? status = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
     {
@@ -178,16 +186,24 @@ public sealed class NcPulsaApiClient : IDisposable
         using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
         using var json = await ReadJsonAsync(response, cancellationToken);
         EnsureSuccess(response, json);
-        if (!json.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
-            return new List<CashierHistoryRow>();
-        return items.EnumerateArray().Select(item => new CashierHistoryRow(
-            ReadText(item, "id"), ReadText(item, "created_at"), ReadText(item, "product_name"),
-            ReadText(item, "destination"), ReadLong(item, "selling_price"),
-            ReadText(item, "payment_method"), ReadText(item, "status"),
-            ReadText(item, "provider_serial"), ReadText(item, "provider_ref"),
-            ReadText(item, "provider_message")
-        )).ToList();
+        var root = json.RootElement;
+        var items = root.TryGetProperty("items", out var value) && value.ValueKind == JsonValueKind.Array
+            ? value.EnumerateArray().Select(item => new CashierHistoryRow(
+                ReadText(item, "id"), ReadText(item, "created_at"), ReadText(item, "product_name"),
+                ReadText(item, "destination"), ReadLong(item, "selling_price"),
+                ReadText(item, "payment_method"), ReadText(item, "status"),
+                ReadText(item, "provider_serial"), ReadText(item, "provider_ref"),
+                ReadText(item, "provider_message")
+            )).ToList()
+            : new List<CashierHistoryRow>();
+        return new PagedResult<CashierHistoryRow>(items, ReadInt(root, "total", items.Count),
+            ReadInt(root, "limit", safeLimit), ReadInt(root, "offset", safeOffset));
     }
+
+    public async Task<List<CashierHistoryRow>> GetCashierHistoryAsync(
+        string? status = null, int offset = 0, int limit = 100,
+        CancellationToken cancellationToken = default)
+        => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items;
 
     public async Task<JsonDocument> ResumeCashierSaleAsync(string saleId, CancellationToken cancellationToken = default)
     {
@@ -296,6 +312,9 @@ public sealed class NcPulsaApiClient : IDisposable
     private static long ReadLong(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.TryGetInt64(out var number) ? number : 0;
 
+    private static int ReadInt(JsonElement element, string name, int fallback) =>
+        element.TryGetProperty(name, out var value) && value.TryGetInt32(out var number) ? number : fallback;
+
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Post, "api/auth/logout", "{}", cancellationToken);
@@ -354,4 +373,16 @@ public sealed record CashierProduct(string Id, string Name, string Brand, string
 public sealed record CashierHistoryRow(string Id, string CreatedAt, string ProductName, string Destination, long SellingPrice, string PaymentMethod, string Status, string ProviderSerial, string ProviderReference, string ProviderMessage)
 {
     public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
+}
+
+
+public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Limit, int Offset)
+{
+    public int CurrentPage => Limit <= 0 ? 1 : (Offset / Limit) + 1;
+    public int TotalPages => Limit <= 0 ? 0 : (int)Math.Ceiling(Total / (double)Limit);
+    public bool HasPreviousPage => Offset > 0;
+    public bool HasNextPage => Offset + Items.Count < Total;
+    public int NextOffset => HasNextPage ? Offset + Limit : Offset;
+    public int PreviousOffset => Math.Max(0, Offset - Limit);
+    public string PageLabel => TotalPages == 0 ? "Halaman 0 dari 0" : $"Halaman {CurrentPage} dari {TotalPages}";
 }
