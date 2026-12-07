@@ -55,6 +55,32 @@
           <TextBlock x:Name="SelectedProductEligibilityText" Text="Pilih produk untuk melihat status ketersediaannya." Foreground="#718096" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
         </StackPanel>
       </Border>
+      <Border x:Name="CashierPostpaidPanel" Background="#F5F8FA" CornerRadius="10" Padding="13" Margin="0,0,0,14" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="ALUR PASCABAYAR" FontWeight="Bold" Foreground="#178093" FontSize="12"/>
+          <TextBlock Text="Cek tagihan terlebih dahulu. Pembayaran hanya boleh dilakukan setelah nama pelanggan, periode, rincian tagihan, biaya admin, dan total berhasil diverifikasi." Foreground="#536575" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,9"/>
+          <Button x:Name="CashierPostpaidInquiryButton" Content="CEK TAGIHAN" Height="40" IsEnabled="False" Background="#17A2B8" Foreground="White" FontWeight="Bold" BorderThickness="0"/>
+          <Border Background="White" CornerRadius="8" Padding="10" Margin="0,9,0,0">
+            <StackPanel>
+              <TextBlock Text="Nama pelanggan" Foreground="#718096" FontSize="11"/>
+              <TextBlock x:Name="PostpaidCustomerNameText" Text="—" FontWeight="SemiBold" Foreground="#172B3A"/>
+              <TextBlock Text="Periode tagihan" Foreground="#718096" FontSize="11" Margin="0,7,0,0"/>
+              <TextBlock x:Name="PostpaidPeriodText" Text="—" Foreground="#172B3A"/>
+              <TextBlock Text="Tarif / daya" Foreground="#718096" FontSize="11" Margin="0,7,0,0"/>
+              <TextBlock x:Name="PostpaidTariffText" Text="—" Foreground="#172B3A"/>
+              <TextBlock Text="Rincian tagihan" Foreground="#718096" FontSize="11" Margin="0,7,0,0"/>
+              <TextBlock x:Name="PostpaidBillAmountText" Text="—" Foreground="#172B3A"/>
+              <TextBlock Text="Biaya admin" Foreground="#718096" FontSize="11" Margin="0,7,0,0"/>
+              <TextBlock x:Name="PostpaidAdminFeeText" Text="—" Foreground="#172B3A"/>
+              <TextBlock Text="Total pembayaran" Foreground="#718096" FontSize="11" Margin="0,7,0,0"/>
+              <TextBlock x:Name="PostpaidTotalAmountText" Text="—" FontWeight="Bold" FontSize="16" Foreground="#178093"/>
+              <TextBlock x:Name="PostpaidInquiryStatusText" Text="Inquiry pascabayar belum aktif sampai autentikasi desktop dan backend disetujui." Foreground="#9A6415" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </StackPanel>
+          </Border>
+          <Button x:Name="CashierPostpaidPayButton" Content="BAYAR TAGIHAN" Height="42" IsEnabled="False" Margin="0,10,0,0" Background="#17A2B8" Foreground="White" FontWeight="Bold" BorderThickness="0"/>
+        </StackPanel>
+        </StackPanel>
+      </Border>
       <TextBlock Text="Metode pembayaran" FontWeight="SemiBold" Foreground="#34495A"/>
       <StackPanel Orientation="Horizontal" Margin="0,9,0,14">
         <RadioButton x:Name="CashPaymentRadio" Content="Tunai" IsEnabled="False" IsChecked="True" Checked="CashPaymentRadio_Checked" Margin="0,0,28,0" FontSize="14" Foreground="#263B4A"/>
