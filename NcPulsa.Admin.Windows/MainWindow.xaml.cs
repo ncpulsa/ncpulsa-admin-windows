@@ -11,6 +11,8 @@ public partial class MainWindow : Window
     private readonly NcPulsaApiClient _api;
     private readonly AdminSession _session;
     private readonly bool _isDemo;
+    private const int HistoryPageSize = 50;
+    private int _historyOffset;
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
@@ -132,6 +134,7 @@ public partial class MainWindow : Window
         DashboardContentPanel.Visibility = Visibility.Collapsed;
         CashierFormPanel.Visibility = Visibility.Collapsed;
         HistoryPanel.Visibility = Visibility.Visible;
+        _historyOffset = 0;
         await LoadHistoryAsync();
     }
 
@@ -140,20 +143,44 @@ public partial class MainWindow : Window
         try
         {
             var selected = (HistoryStatusFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
-            var rows = await _api.GetTransactionsAsync(selected);
-            HistoryGrid.ItemsSource = rows;
-            HistoryCountText.Text = $"{rows.Count:N0} transaksi ditampilkan";
+            var page = await _api.GetTransactionsPageAsync(selected, _historyOffset, HistoryPageSize);
+            _historyOffset = page.Offset;
+            HistoryGrid.ItemsSource = page.Items;
+            var first = page.Total == 0 ? 0 : page.Offset + 1;
+            var last = page.Offset + page.Items.Count;
+            HistoryCountText.Text = $"{first:N0}–{last:N0} dari {page.Total:N0} transaksi";
+            HistoryPageText.Text = page.PageLabel;
+            HistoryPreviousButton.IsEnabled = page.HasPreviousPage;
+            HistoryNextButton.IsEnabled = page.HasNextPage;
         }
         catch (Exception ex)
         {
             HistoryGrid.ItemsSource = null;
             HistoryCountText.Text = "Gagal memuat";
+            HistoryPreviousButton.IsEnabled = false;
+            HistoryNextButton.IsEnabled = false;
             MessageBox.Show("Riwayat transaksi tidak dapat dimuat. Pastikan akun memiliki izin melihat transaksi.\\n\\n" + ex.Message,
                 "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private async void RefreshHistory_Click(object sender, RoutedEventArgs e) => await LoadHistoryAsync();
+    private async void RefreshHistory_Click(object sender, RoutedEventArgs e)
+    {
+        _historyOffset = 0;
+        await LoadHistoryAsync();
+    }
+
+    private async void HistoryPrevious_Click(object sender, RoutedEventArgs e)
+    {
+        _historyOffset = Math.Max(0, _historyOffset - HistoryPageSize);
+        await LoadHistoryAsync();
+    }
+
+    private async void HistoryNext_Click(object sender, RoutedEventArgs e)
+    {
+        _historyOffset += HistoryPageSize;
+        await LoadHistoryAsync();
+    }
 
     private void ReceiptNav_Click(object sender, RoutedEventArgs e)
     {
