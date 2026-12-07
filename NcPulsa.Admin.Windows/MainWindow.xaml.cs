@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     private List<CashierStaffItem> _cashierStaff = new();
     private HashSet<string> _cashierPermissions = new(StringComparer.Ordinal);
     private bool _isCatalogLoading;
+    private int _catalogOffset;
+    private const int CatalogPageSize = 100;
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
@@ -651,7 +653,7 @@ public partial class MainWindow : Window
         else CatalogStatusText.Text = "Mode demo: katalog server tidak dimuat.";
     }
 
-    private async Task LoadCashierCatalogAsync()
+    private async Task LoadCashierCatalogAsync(int? requestedOffset = null)
     {
         if (_isDemo || _isCatalogLoading || !_cashierPermissions.Contains("cashier.catalog.read")) return;
         _isCatalogLoading = true;
@@ -660,13 +662,23 @@ public partial class MainWindow : Window
         try
         {
             var search = string.IsNullOrWhiteSpace(CatalogSearchInput.Text) ? null : CatalogSearchInput.Text.Trim();
-            var page = await _api.GetCashierCatalogPageAsync(search, offset: 0, limit: 100);
+            var category = (CatalogCategoryPicker.SelectedItem as CashierCategory)?.Slug;
+            var page = await _api.GetCashierCatalogPageAsync(search, category, Math.Max(0, requestedOffset ?? _catalogOffset), CatalogPageSize);
+            _catalogOffset = page.Offset;
             ProductPicker.ItemsSource = page.Items;
             ProductPicker.DisplayMemberPath = "DisplayLabel";
             ProductPicker.IsEnabled = true;
+            if (page.Categories is { Count: > 0 } categories && CatalogCategoryPicker.Items.Count <= 1)
+            {
+                CatalogCategoryPicker.ItemsSource = new[] { new CashierCategory("", "Semua kategori") }.Concat(categories).ToList();
+                CatalogCategoryPicker.SelectedIndex = 0;
+            }
+            CatalogPreviousButton.IsEnabled = page.HasPreviousPage;
+            CatalogNextButton.IsEnabled = page.HasNextPage;
+            CatalogPageText.Text = page.PageLabel;
             CatalogStatusText.Text = page.Total == 0
                 ? "Tidak ada produk aktif yang cocok dengan pencarian."
-                : $"Menampilkan {page.Items.Count:N0} dari {page.Total:N0} produk aktif • hanya pratinjau harga.";
+                : $"Menampilkan {page.Offset + 1:N0}–{page.Offset + page.Items.Count:N0} dari {page.Total:N0} produk aktif • hanya pratinjau harga.";
         }
         catch (Exception ex)
         {
@@ -681,7 +693,13 @@ public partial class MainWindow : Window
     }
 
     private async void SearchCatalog_Click(object sender, RoutedEventArgs e)
-        => await LoadCashierCatalogAsync();
+        => await LoadCashierCatalogAsync(0);
+
+    private async void CatalogPrevious_Click(object sender, RoutedEventArgs e)
+        => await LoadCashierCatalogAsync(Math.Max(0, _catalogOffset - CatalogPageSize));
+
+    private async void CatalogNext_Click(object sender, RoutedEventArgs e)
+        => await LoadCashierCatalogAsync(_catalogOffset + CatalogPageSize);
 
     private void CashPaymentRadio_Checked(object sender, RoutedEventArgs e)
     {
