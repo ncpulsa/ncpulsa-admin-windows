@@ -49,7 +49,7 @@
    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
     <TextBlock Text="Status:" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,8,0"/>
     <ComboBox x:Name="HistoryStatusFilter" Width="130" Height="34" SelectedIndex="0" Margin="0,0,10,0">
-     <ComboBoxItem Content="Semua"/><ComboBoxItem Content="Pending" Tag="pending"/><ComboBoxItem Content="Sukses" Tag="success"/><ComboBoxItem Content="Gagal" Tag="failed"/>
+     <ComboBoxItem Content="Semua"/><ComboBoxItem Content="Dibuat" Tag="created"/><ComboBoxItem Content="Antrean" Tag="queued"/><ComboBoxItem Content="Pending" Tag="pending"/><ComboBoxItem Content="Belum Pasti" Tag="unknown"/><ComboBoxItem Content="Sukses" Tag="success"/><ComboBoxItem Content="Gagal" Tag="failed"/>
     </ComboBox>
     <Button Content="Muat Ulang" Click="RefreshHistory_Click" Padding="16,6" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
    </StackPanel>
