@@ -1,0 +1,66 @@
+# NcPulsa Admin Windows — Release Readiness
+
+Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum seluruh komponen dan alur keamanannya terbukti.
+
+## Status saat ini
+
+**Belum siap produksi / transaksi nyata.**
+
+- Aplikasi WPF dan halaman administrasi sudah memiliki source code untuk dashboard, riwayat, kasir, akun kasir, aktivitas, penjualan, dan laporan.
+- Form transaksi dan tombol commit masih nonaktif.
+- Backend POS berada di branch pengembangan `feature/cashier-backend-foundation`.
+- Migration cashier belum diterapkan ke D1 produksi.
+- Worker belum dideploy dengan endpoint POS.
+- Source WPF belum dikompilasi setelah rangkaian perubahan terakhir.
+- Tidak ada transaksi produksi atau perubahan pada Worker, D1, panel web, maupun APK sebagai bagian pekerjaan ini.
+
+## Gerbang wajib sebelum rilis
+
+### A. Build desktop
+- [ ] Jalankan `Set-ExecutionPolicy -Scope Process Bypass -Force` bila PowerShell memblokir script.
+- [ ] Jalankan `./build-release.ps1` pada Windows dengan .NET 10 SDK.
+- [ ] Pastikan proses restore dan publish selesai tanpa error.
+- [ ] Jalankan EXE pada Windows 10/11 x64.
+- [ ] Uji mode demo dan navigasi semua halaman.
+- [ ] Uji skala layar, resolusi, dan ukuran font pada beberapa PC.
+- [ ] Uji printer thermal 58 mm, 80 mm, dan printer Windows standar.
+
+### B. Autentikasi dan otorisasi
+- [ ] Ganti kompatibilitas header Origin dengan autentikasi desktop/perangkat yang benar-benar tervalidasi server.
+- [ ] Uji login, logout, kedaluwarsa sesi, pencabutan sesi, dan pemulihan koneksi.
+- [ ] Pastikan endpoint server memeriksa permission pada setiap request.
+- [ ] Uji akun tanpa izin: endpoint harus menolak meskipun request dikirim manual.
+- [ ] Uji akun kasir tidak dapat membuka data admin, data kasir lain, pengaturan harga, atau kredensial provider.
+- [ ] Jangan menyimpan password member, token rahasia provider, atau secret server pada komputer kasir.
+
+### C. Backend dan database POS
+- [ ] Jalankan TypeScript typecheck, lint, dan seluruh unit test.
+- [ ] Jalankan integration test dengan D1 lokal/test database, termasuk migrasi berurutan.
+- [ ] Uji concurrency/idempotency untuk quote, reservasi, commit, dan retry.
+- [ ] Uji timeout provider dan status pending/unknown; tidak boleh membuat order kedua.
+- [ ] Uji refund satu kali hanya setelah status gagal dipastikan.
+- [ ] Uji otorisasi wallet member: token sekali pakai, terikat ke quote dan nominal, memiliki masa berlaku, dan tidak dapat digunakan ulang.
+- [ ] Pastikan transaksi POS tetap terpisah dari transaksi member.
+- [ ] Cocokkan nama field request/response setiap endpoint dengan DTO aplikasi desktop.
+- [ ] Verifikasi aturan cek status provider dan rate limit terhadap dokumentasi Digiflazz terkini.
+
+### D. Uji alur bisnis
+- [ ] Uji penjualan tunai: uang diterima, kembalian, struk, dan rekonsiliasi.
+- [ ] Uji pembayaran saldo member dengan persetujuan member dari perangkat member.
+- [ ] Uji transaksi sukses, gagal, pending, unknown, dan gangguan jaringan.
+- [ ] Uji resume hanya untuk reservasi yang aman dan belum pernah dikirim.
+- [ ] Pastikan cetak struk hanya untuk transaksi sukses.
+- [ ] Pastikan kasir hanya melihat riwayat miliknya.
+- [ ] Pastikan admin melihat penjualan, laporan, dan aktivitas seluruh kasir sesuai permission.
+
+### E. Rilis dan operasi
+- [ ] Review migration dan perubahan Worker secara terpisah.
+- [ ] Backup dan rencana rollback tersedia.
+- [ ] Uji di environment staging terlebih dahulu.
+- [ ] Minta persetujuan eksplisit sebelum migration atau deployment produksi.
+- [ ] Rilis desktop bertahap ke satu PC uji sebelum beberapa komputer.
+- [ ] Pantau error, audit log, dan rekonsiliasi sebelum memperluas penggunaan.
+
+## Prinsip keselamatan
+
+Jangan membuka kunci transaksi hanya karena UI selesai atau endpoint sudah ditulis. Aktivasi memerlukan hasil build, tes, review keamanan, kecocokan kontrak API, staging, dan persetujuan deployment. Perubahan desktop tidak boleh mengubah alur panel web, APK, member, atau transaksi produksi yang sudah berjalan.
