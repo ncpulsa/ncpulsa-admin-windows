@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/publish/
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+Desktop.ini
