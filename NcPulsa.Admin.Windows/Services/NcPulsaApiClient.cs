@@ -397,6 +397,25 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+    public async Task<JsonDocument> GetCashierShiftsAsync(
+        string? from = null, string? to = null, string? status = null,
+        int limit = 50, int offset = 0, CancellationToken cancellationToken = default)
+    {
+        var parameters = new List<string>
+        {
+            "limit=" + Math.Clamp(limit, 1, 100),
+            "offset=" + Math.Max(0, offset)
+        };
+        if (!string.IsNullOrWhiteSpace(from)) parameters.Add("from=" + Uri.EscapeDataString(from));
+        if (!string.IsNullOrWhiteSpace(to)) parameters.Add("to=" + Uri.EscapeDataString(to));
+        if (!string.IsNullOrWhiteSpace(status)) parameters.Add("status=" + Uri.EscapeDataString(status));
+        using var response = await SendAsync(HttpMethod.Get,
+            "api/cashiers/shifts?" + string.Join("&", parameters), null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     public async Task<JsonDocument> GetCashierActivityAsync(
         int limit = 50, CancellationToken cancellationToken = default)
     {
