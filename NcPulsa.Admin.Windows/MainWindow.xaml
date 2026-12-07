@@ -48,7 +48,7 @@
    <TextBlock Text="Dari (YYYY-MM-DD)" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><TextBox x:Name="CashierSalesFromInput" Width="112" Height="32" Padding="6" Margin="0,0,10,0"/>
    <TextBlock Text="Sampai" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><TextBox x:Name="CashierSalesToInput" Width="112" Height="32" Padding="6" Margin="0,0,10,0"/>
    <TextBlock Text="Status" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><ComboBox x:Name="CashierSalesStatusFilter" Width="112" Height="32" SelectedIndex="0" Margin="0,0,10,0"><ComboBoxItem Content="Semua"/><ComboBoxItem Content="Sukses" Tag="success"/><ComboBoxItem Content="Pending" Tag="pending"/><ComboBoxItem Content="Gagal" Tag="failed"/><ComboBoxItem Content="Belum Pasti" Tag="unknown"/></ComboBox>
-   <TextBlock Text="ID Kasir" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><TextBox x:Name="CashierSalesCashierIdInput" Width="130" Height="32" Padding="6" Margin="0,0,10,0"/>
+   <TextBlock Text="Kasir" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,6,0"/><ComboBox x:Name="CashierSalesCashierFilter" Width="150" Height="32" Margin="0,0,10,0" DisplayMemberPath="DisplayName" SelectedValuePath="Id"/>
    <Button Content="Terapkan" Click="CashierSalesFilter_Click" Padding="14,6" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
   </WrapPanel>
   <DataGrid x:Name="CashierSalesGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" RowHeight="36" GridLinesVisibility="Horizontal" AlternatingRowBackground="#F7FAFC">
@@ -79,6 +79,38 @@
   <TextBlock Text="Performa per kasir" FontSize="16" FontWeight="Bold" Foreground="#172B3A" Margin="0,0,0,8"/>
   <TextBlock x:Name="ReportCashierList" Text="Menunggu data laporan" TextWrapping="Wrap" Foreground="#34495A"/>
  </StackPanel>
+</Border>
+<Border x:Name="StaffPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="18">
+ <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Grid.Row="0" Margin="0,0,0,14">
+   <TextBlock Text="BUAT AKUN KASIR" FontWeight="Bold" Foreground="#176A78" Margin="0,0,0,8"/>
+   <WrapPanel>
+    <TextBox x:Name="NewCashierNameInput" Width="150" Height="34" Padding="7" Margin="0,0,8,8" ToolTip="Nama lengkap kasir"/>
+    <TextBox x:Name="NewCashierUsernameInput" Width="130" Height="34" Padding="7" Margin="0,0,8,8" ToolTip="Username 3–40 karakter"/>
+    <TextBox x:Name="NewCashierEmailInput" Width="180" Height="34" Padding="7" Margin="0,0,8,8" ToolTip="Email (opsional)"/>
+    <PasswordBox x:Name="NewCashierPasswordInput" Width="170" Height="34" Padding="7" Margin="0,0,8,8" ToolTip="Password minimal 12 karakter"/>
+    <Button Content="Buat Akun Kasir" Click="CreateCashier_Click" Padding="14,6" Margin="0,0,8,8" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
+    <Button Content="Muat Ulang" Click="RefreshCashierStaff_Click" Padding="14,6" Margin="0,0,8,8" Background="#EDF3F6" Foreground="#34495A" BorderThickness="0"/>
+   </WrapPanel>
+   <TextBlock Text="Password hanya dikirim saat pembuatan akun dan tidak ditampilkan kembali. Buat password sementara yang kuat, lalu sampaikan secara aman kepada karyawan." Foreground="#718096" FontSize="11" TextWrapping="Wrap"/>
+  </StackPanel>
+  <DataGrid x:Name="CashierStaffGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" RowHeight="38" GridLinesVisibility="Horizontal" AlternatingRowBackground="#F7FAFC">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Nama Kasir" Binding="{Binding DisplayName}" Width="*"/>
+    <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="150"/>
+    <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="190"/>
+    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100"/>
+    <DataGridTextColumn Header="Login Terakhir" Binding="{Binding LastLogin}" Width="160"/>
+    <DataGridTextColumn Header="Dibuat" Binding="{Binding CreatedAt}" Width="160"/>
+   </DataGrid.Columns>
+  </DataGrid>
+  <DockPanel Grid.Row="2" Margin="0,12,0,0">
+   <TextBlock x:Name="CashierStaffCountText" Text="Pilih kasir untuk mengubah nama atau status." VerticalAlignment="Center" Foreground="#718096"/>
+   <Button Content="Nonaktifkan" Click="DeactivateCashier_Click" DockPanel.Dock="Right" Padding="14,7" Margin="8,0,0,0" Background="#FFF3E8" Foreground="#9A5416" BorderThickness="0"/>
+   <Button Content="Aktifkan" Click="ActivateCashier_Click" DockPanel.Dock="Right" Padding="14,7" Background="#E8F5EF" Foreground="#176B43" BorderThickness="0"/>
+   <Button Content="Ubah Nama" Click="RenameCashier_Click" DockPanel.Dock="Right" Padding="14,7" Margin="0,0,8,0" Background="#EDF3F6" Foreground="#34495A" BorderThickness="0"/>
+  </DockPanel>
+ </Grid>
 </Border>
 <Border x:Name="HistoryPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="18">
  <Grid>
