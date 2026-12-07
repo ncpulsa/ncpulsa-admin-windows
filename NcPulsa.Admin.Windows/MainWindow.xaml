@@ -21,7 +21,7 @@
         <TextBox x:Name="CatalogSearchInput" Height="38" Padding="9" ToolTip="Cari nama atau kode produk"/>
       </DockPanel>
       <TextBlock Text="Kategori" FontWeight="SemiBold" Foreground="#34495A" Margin="0,5,0,0"/>
-      <ComboBox x:Name="CatalogCategoryPicker" Height="36" Margin="0,6,0,8" DisplayMemberPath="Name" SelectedValuePath="Slug"/>
+      <ComboBox x:Name="CatalogCategoryPicker" Height="36" Margin="0,6,0,8" DisplayMemberPath="Name" SelectedValuePath="Slug" SelectionChanged="CatalogCategory_SelectionChanged"/>
       <DockPanel LastChildFill="False" Margin="0,0,0,9">
         <TextBlock x:Name="CatalogPageText" Text="Halaman 1" VerticalAlignment="Center" Foreground="#718096"/>
         <Button x:Name="CatalogNextButton" Content="Berikutnya →" Click="CatalogNext_Click" DockPanel.Dock="Right" Padding="11,5" Margin="5,0,0,0" IsEnabled="False" Background="#EDF3F6" Foreground="#34495A"/>
@@ -29,7 +29,16 @@
       </DockPanel>
       <TextBlock x:Name="CatalogStatusText" Text="Katalog belum dimuat." Foreground="#718096" FontSize="11" Margin="0,0,0,9" TextWrapping="Wrap"/>
       <TextBlock Text="Daftar produk (pratinjau)" FontWeight="SemiBold" Foreground="#34495A"/>
-      <ComboBox x:Name="ProductPicker" Height="42" Margin="0,7,0,18" IsEnabled="False"/>
+      <ComboBox x:Name="ProductPicker" Height="42" Margin="0,7,0,8" IsEnabled="False" SelectionChanged="ProductPicker_SelectionChanged"/>
+      <Border Background="#F5F8FA" CornerRadius="9" Padding="12" Margin="0,0,0,18">
+        <StackPanel>
+          <TextBlock Text="Rincian produk terpilih" FontWeight="SemiBold" Foreground="#34495A"/>
+          <TextBlock x:Name="SelectedProductNameText" Text="Belum ada produk dipilih" FontSize="14" FontWeight="Bold" Foreground="#172B3A" Margin="0,5,0,0"/>
+          <TextBlock x:Name="SelectedProductPriceText" Text="Harga jual: —" Foreground="#178093" FontWeight="SemiBold" Margin="0,3,0,0"/>
+          <TextBlock x:Name="SelectedProductTypeText" Text="Jenis layanan: —" Foreground="#718096" FontSize="11" Margin="0,3,0,0"/>
+          <TextBlock x:Name="SelectedProductEligibilityText" Text="Pilih produk untuk melihat status ketersediaannya." Foreground="#718096" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,0"/>
+        </StackPanel>
+      </Border>
       <TextBlock Text="Metode pembayaran" FontWeight="SemiBold" Foreground="#34495A"/>
       <StackPanel Orientation="Horizontal" Margin="0,9,0,14">
         <RadioButton x:Name="CashPaymentRadio" Content="Tunai" IsEnabled="False" IsChecked="True" Checked="CashPaymentRadio_Checked" Margin="0,0,28,0" FontSize="14" Foreground="#263B4A"/>
