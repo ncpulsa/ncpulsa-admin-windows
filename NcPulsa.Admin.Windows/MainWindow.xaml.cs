@@ -16,6 +16,8 @@ public partial class MainWindow : Window
     private bool _isHistoryLoading;
     private int _cashierHistoryOffset;
     private bool _isCashierHistoryLoading;
+    private int _cashierSalesOffset;
+    private bool _isCashierSalesLoading;
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
@@ -62,7 +64,7 @@ public partial class MainWindow : Window
             ? _session.Username : _session.DisplayName;
         RoleText.Text = _session.Role.ToUpperInvariant();
         var isSuperAdmin = string.Equals(_session.Role, "Super Admin", StringComparison.OrdinalIgnoreCase);
-        var canViewAdmin = !IsCashierSession() && (isSuperAdmin || _session.Permissions.Any(p => p is "users.manage" or "reports.read" or "settings.manage"));
+        var canViewAdmin = !IsCashierSession() && (isSuperAdmin || _session.Permissions.Any(p => p is "users.manage" or "reports.read" or "settings.manage" or "cashier.reports.all" or "cashier.audit.read" or "cashiers.manage"));
         AdminNavigation.Visibility = canViewAdmin ? Visibility.Visible : Visibility.Collapsed;
         AdminSectionTitle.Visibility = AdminNavigation.Visibility;
         WindowTitleText.Text = isSuperAdmin ? "Dashboard Admin" : "Dashboard";
@@ -307,11 +309,85 @@ public partial class MainWindow : Window
             "Menunggu audit log kasir", "Aktivitas akan dicatat oleh server agar tidak dapat dimanipulasi dari komputer kasir. Endpoint aktivitas kasir sudah disiapkan di branch backend; belum aktif di server produksi.");
     }
 
-    private void ReportsNav_Click(object sender, RoutedEventArgs e)
+    private async void ReportsNav_Click(object sender, RoutedEventArgs e)
     {
         ShowSection("Laporan Seluruh Kasir", "Ringkasan penjualan per karyawan dan metode pembayaran",
-            "Menunggu laporan kasir", "Laporan backend kasir sudah disiapkan di branch pengembangan. Data belum ditampilkan sampai pengujian dan aktivasi produksi disetujui.");
+            "Laporan kasir", "Ringkasan berikut dibaca dari API laporan khusus kasir. Jika backend belum aktif atau izin belum tersedia, halaman akan menampilkan pesan gagal.");
+        CashierReportsPanel.Visibility = Visibility.Visible;
+        await LoadCashierReportsAsync();
     }
+
+    private async Task LoadCashierReportsAsync()
+    {
+        if (_isDemo) return;
+        try
+        {
+            using var data = await _api.GetCashierReportsAsync();
+            var root = data.RootElement;
+            var totals = root.TryGetProperty("totals", out var t) ? t : default;
+            ReportTotalText.Text = JsonNumber(totals, "total").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
+            ReportSuccessText.Text = JsonNumber(totals, "success").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
+            ReportRevenueText.Text = "Rp " + JsonNumber(totals, "revenue").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
+            ReportProfitText.Text = "Rp " + JsonNumber(totals, "profit").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
+            var lines = new List<string>();
+            if (root.TryGetProperty("by_cashier", out var staffRows) && staffRows.ValueKind == JsonValueKind.Array)
+                foreach (var row in staffRows.EnumerateArray())
+                    lines.Add($"{JsonString(row, "display_name")} (@{JsonString(row, "username")})  •  sukses {JsonNumber(row, "success"):N0}  •  omzet Rp {JsonNumber(row, "revenue"):N0}  •  laba Rp {JsonNumber(row, "profit"):N0}");
+            ReportCashierList.Text = lines.Count == 0 ? "Belum ada penjualan kasir pada rentang laporan." : string.Join(Environment.NewLine, lines);
+        }
+        catch (Exception ex)
+        {
+            ReportCashierList.Text = "Laporan belum dapat dimuat: " + ex.Message;
+        }
+    }
+
+    private static long JsonNumber(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.TryGetInt64(out var number) ? number : 0;
+
+    private static string JsonString(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) ? value.ToString() : "-";
+
+    private async void CashierSalesNav_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSection("Penjualan Seluruh Kasir", "Pantau transaksi semua loket tanpa mencampur transaksi member",
+            "Data POS terpisah", "Daftar ini memakai endpoint penjualan kasir khusus dan izin laporan seluruh kasir.");
+        CashierSalesPanel.Visibility = Visibility.Visible;
+        _cashierSalesOffset = 0;
+        await LoadCashierSalesAsync();
+    }
+
+    private async Task LoadCashierSalesAsync(int? offset = null)
+    {
+        if (_isCashierSalesLoading || _isDemo) return;
+        _isCashierSalesLoading = true;
+        CashierSalesPreviousButton.IsEnabled = false;
+        CashierSalesNextButton.IsEnabled = false;
+        try
+        {
+            var from = string.IsNullOrWhiteSpace(CashierSalesFromInput.Text) ? null : CashierSalesFromInput.Text.Trim();
+            var to = string.IsNullOrWhiteSpace(CashierSalesToInput.Text) ? null : CashierSalesToInput.Text.Trim();
+            var status = (CashierSalesStatusFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
+            var cashierId = string.IsNullOrWhiteSpace(CashierSalesCashierIdInput.Text) ? null : CashierSalesCashierIdInput.Text.Trim();
+            var page = await _api.GetCashierSalesPageAsync(from, to, status, cashierId, Math.Max(0, offset ?? _cashierSalesOffset), 50);
+            _cashierSalesOffset = page.Offset;
+            CashierSalesGrid.ItemsSource = page.Items;
+            CashierSalesCountText.Text = $"{(page.Total == 0 ? 0 : page.Offset + 1):N0}–{page.Offset + page.Items.Count:N0} dari {page.Total:N0} penjualan";
+            CashierSalesPageText.Text = page.PageLabel;
+            CashierSalesPreviousButton.IsEnabled = page.HasPreviousPage;
+            CashierSalesNextButton.IsEnabled = page.HasNextPage;
+        }
+        catch (Exception ex)
+        {
+            CashierSalesCountText.Text = "Gagal memuat";
+            MessageBox.Show("Daftar penjualan seluruh kasir belum dapat dimuat. Periksa izin cashier.reports.all dan status backend.\n\n" + ex.Message,
+                "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _isCashierSalesLoading = false; }
+    }
+
+    private async void CashierSalesFilter_Click(object sender, RoutedEventArgs e) => await LoadCashierSalesAsync(0);
+    private async void CashierSalesPrevious_Click(object sender, RoutedEventArgs e) => await LoadCashierSalesAsync(Math.Max(0, _cashierSalesOffset - 50));
+    private async void CashierSalesNext_Click(object sender, RoutedEventArgs e) => await LoadCashierSalesAsync(_cashierSalesOffset + 50);
 
     private void OpenCashier_Click(object sender, RoutedEventArgs e)
     {
