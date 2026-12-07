@@ -291,6 +291,37 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+    public async Task<PagedResult<CashierAdminSale>> GetCashierSalesPageAsync(
+        string? from = null, string? to = null, string? status = null,
+        string? cashierId = null, int offset = 0, int limit = 50,
+        CancellationToken cancellationToken = default)
+    {
+        var safeOffset = Math.Max(0, offset);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var query = $"api/cashiers/sales?limit={safeLimit}&offset={safeOffset}";
+        if (!string.IsNullOrWhiteSpace(from)) query += "&from=" + Uri.EscapeDataString(from);
+        if (!string.IsNullOrWhiteSpace(to)) query += "&to=" + Uri.EscapeDataString(to);
+        if (!string.IsNullOrWhiteSpace(status)) query += "&status=" + Uri.EscapeDataString(status);
+        if (!string.IsNullOrWhiteSpace(cashierId)) query += "&cashier_id=" + Uri.EscapeDataString(cashierId);
+        using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
+        using var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        var root = json.RootElement;
+        var items = root.TryGetProperty("items", out var value) && value.ValueKind == JsonValueKind.Array
+            ? value.EnumerateArray().Select(item => new CashierAdminSale(
+                ReadText(item, "id"), ReadText(item, "cashier_admin_id"),
+                ReadText(item, "cashier_name"), ReadText(item, "cashier_username"),
+                ReadText(item, "created_at"), ReadText(item, "product_name"),
+                ReadText(item, "destination"), ReadText(item, "payment_method"),
+                ReadLong(item, "selling_price"), ReadLong(item, "profit"),
+                ReadText(item, "status"), ReadText(item, "provider_serial"),
+                ReadText(item, "provider_ref")
+            )).ToList()
+            : new List<CashierAdminSale>();
+        return new PagedResult<CashierAdminSale>(items, ReadInt(root, "total", items.Count),
+            ReadInt(root, "limit", safeLimit), ReadInt(root, "offset", safeOffset));
+    }
+
     public async Task<JsonDocument> GetCashierReportsAsync(
         string? from = null, string? to = null, CancellationToken cancellationToken = default)
     {
@@ -396,4 +427,11 @@ public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Limit
     public int NextOffset => HasNextPage ? Offset + Limit : Offset;
     public int PreviousOffset => Math.Max(0, Offset - Limit);
     public string PageLabel => TotalPages == 0 ? "Halaman 0 dari 0" : $"Halaman {CurrentPage} dari {TotalPages}";
+}
+
+public sealed record CashierAdminSale(string Id, string CashierId, string CashierName, string CashierUsername, string CreatedAt, string ProductName, string Destination, string PaymentMethod, long SellingPrice, long Profit, string Status, string ProviderSerial, string ProviderReference)
+{
+    public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
+    public string ProfitDisplay => "Rp " + Profit.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
+    public string PaymentLabel => PaymentMethod == "member_wallet" ? "Saldo Member" : PaymentMethod == "cash" ? "Tunai" : PaymentMethod;
 }
