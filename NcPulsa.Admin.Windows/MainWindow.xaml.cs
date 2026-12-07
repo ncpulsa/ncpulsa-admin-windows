@@ -33,6 +33,11 @@ public partial class MainWindow : Window
         _isDemo = isDemo;
         InitializeComponent();
         ApplySession();
+
+        // Always dispose the HTTP client when the main window closes, including
+        // Alt+F4 or Windows shutdown. The session cookie is memory-only.
+        Closed += (_, _) => _api.Dispose();
+
         Loaded += async (_, _) =>
         {
             if (IsCashierSession())
