@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             if (IsCashierSession())
-                ShowCashierLanding();
+                await ShowCashierLandingAsync();
             else
                 await LoadDashboardAsync();
         };
@@ -40,6 +40,55 @@ public partial class MainWindow : Window
 
     private bool IsCashierSession() =>
         string.Equals(_session.Role, "Kasir", StringComparison.OrdinalIgnoreCase);
+
+    private async Task ShowCashierLandingAsync()
+    {
+        if (_isDemo)
+        {
+            ShowCashierLanding();
+            return;
+        }
+
+        WindowTitleText.Text = "Memverifikasi akses kasir…";
+        SubtitleText.Text = "Memeriksa identitas dan izin langsung ke server NcPulsa.";
+        try
+        {
+            using var response = await _api.GetCashierMeAsync();
+            var root = response.RootElement;
+            if (!root.TryGetProperty("cashier", out var cashier) ||
+                !string.Equals(JsonString(cashier, "id"), _session.Id, StringComparison.Ordinal))
+                throw new InvalidOperationException("Identitas kasir dari server tidak cocok dengan sesi login.");
+
+            var permissions = root.TryGetProperty("permissions", out var list) && list.ValueKind == JsonValueKind.Array
+                ? list.EnumerateArray().Select(x => x.ToString()).ToHashSet(StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal);
+            if (!permissions.Contains("cashier.catalog.read"))
+                throw new UnauthorizedAccessException("Akun belum memiliki izin cashier.catalog.read.");
+
+            ShowCashierLanding();
+            ServiceStatusText.Text = "AKSES TERVERIFIKASI";
+            ServiceStatusHintText.Text = "Identitas kasir dan izin katalog dikonfirmasi oleh server.";
+        }
+        catch (Exception ex)
+        {
+            WindowTitleText.Text = "Akses Kasir Belum Tersedia";
+            SubtitleText.Text = "Sesi login tidak cukup untuk membuka modul kasir.";
+            TransactionsTodayText.Text = "—";
+            RevenueTodayText.Text = "—";
+            ServiceStatusText.Text = "AKSES DITOLAK";
+            ServiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(183, 55, 55));
+            ServiceStatusHintText.Text = "Tidak ada transaksi yang dapat diproses.";
+            DashboardContentPanel.Visibility = Visibility.Visible;
+            CashierFormPanel.Visibility = Visibility.Collapsed;
+            HistoryPanel.Visibility = Visibility.Collapsed;
+            AdminNavigation.Visibility = Visibility.Collapsed;
+            IntegrationTitleText.Text = "Verifikasi server gagal";
+            IntegrationHintText.Text = ex.Message + " Hubungi administrator untuk memeriksa role dan permission akun.";
+            TransactionsNavButton.Visibility = Visibility.Collapsed;
+            HistoryNavButton.Visibility = Visibility.Collapsed;
+            ReceiptNavButton.Visibility = Visibility.Collapsed;
+        }
+    }
 
     private void ShowCashierLanding()
     {
