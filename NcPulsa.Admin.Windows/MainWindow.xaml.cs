@@ -692,6 +692,35 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void CatalogCategory_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && !_isCatalogLoading && !_isDemo && _cashierPermissions.Contains("cashier.catalog.read"))
+            await LoadCashierCatalogAsync(0);
+    }
+
+    private void ProductPicker_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ProductPicker.SelectedItem is not CashierProduct product)
+        {
+            SelectedProductNameText.Text = "Belum ada produk dipilih";
+            SelectedProductPriceText.Text = "Harga jual: —";
+            SelectedProductTypeText.Text = "Jenis layanan: —";
+            SelectedProductEligibilityText.Text = "Pilih produk untuk melihat status ketersediaannya.";
+            return;
+        }
+
+        SelectedProductNameText.Text = product.Name;
+        SelectedProductPriceText.Text = product.SellingPrice > 0
+            ? "Harga jual: " + product.SellingPriceDisplay
+            : "Harga jual belum valid";
+        SelectedProductTypeText.Text = "Jenis layanan: " + (string.IsNullOrWhiteSpace(product.ProductType) ? "Tidak diketahui" : product.ProductType);
+        var isPrepaid = string.Equals(product.ProductType, "prepaid", StringComparison.OrdinalIgnoreCase);
+        SelectedProductEligibilityText.Text = isPrepaid
+            ? "Produk prabayar. Ini hanya pratinjau; belum ada penawaran atau transaksi yang dibuat."
+            : "Produk pascabayar / jenis lain belum didukung pada alur kasir prabayar. Tidak dapat diproses dari halaman ini.";
+        SelectedProductEligibilityText.Foreground = isPrepaid ? System.Windows.Media.Brushes.SeaGreen : System.Windows.Media.Brushes.DarkOrange;
+    }
+
     private async void SearchCatalog_Click(object sender, RoutedEventArgs e)
         => await LoadCashierCatalogAsync(0);
 
