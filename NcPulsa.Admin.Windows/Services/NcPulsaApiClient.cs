@@ -96,9 +96,12 @@ public sealed class NcPulsaApiClient : IDisposable
     // methods are deliberately not wired to the live UI until that backend
     // branch is reviewed, migrated and deployed with explicit approval.
     public async Task<List<CashierProduct>> GetCashierCatalogAsync(
-        string? search = null, string? category = null, CancellationToken cancellationToken = default)
+        string? search = null, string? category = null, int offset = 0, int limit = 100,
+        CancellationToken cancellationToken = default)
     {
-        var query = "api/cashier/catalog?limit=100&offset=0";
+        var safeOffset = Math.Max(0, offset);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var query = $"api/cashier/catalog?limit={safeLimit}&offset={safeOffset}";
         if (!string.IsNullOrWhiteSpace(search)) query += "&search=" + Uri.EscapeDataString(search.Trim());
         if (!string.IsNullOrWhiteSpace(category)) query += "&category=" + Uri.EscapeDataString(category.Trim());
         using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
@@ -165,9 +168,12 @@ public sealed class NcPulsaApiClient : IDisposable
     }
 
     public async Task<List<CashierHistoryRow>> GetCashierHistoryAsync(
-        string? status = null, CancellationToken cancellationToken = default)
+        string? status = null, int offset = 0, int limit = 100,
+        CancellationToken cancellationToken = default)
     {
-        var path = "api/cashier/history?limit=100&offset=0";
+        var safeOffset = Math.Max(0, offset);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var path = $"api/cashier/history?limit={safeLimit}&offset={safeOffset}";
         if (!string.IsNullOrWhiteSpace(status)) path += "&status=" + Uri.EscapeDataString(status);
         using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
         using var json = await ReadJsonAsync(response, cancellationToken);
@@ -243,9 +249,12 @@ public sealed class NcPulsaApiClient : IDisposable
 
     public async Task<JsonDocument> GetCashierSalesAsync(
         string? from = null, string? to = null, string? status = null,
-        string? cashierId = null, CancellationToken cancellationToken = default)
+        string? cashierId = null, int offset = 0, int limit = 100,
+        CancellationToken cancellationToken = default)
     {
-        var query = "api/cashiers/sales?limit=100&offset=0";
+        var safeOffset = Math.Max(0, offset);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var query = $"api/cashiers/sales?limit={safeLimit}&offset={safeOffset}";
         if (!string.IsNullOrWhiteSpace(from)) query += "&from=" + Uri.EscapeDataString(from);
         if (!string.IsNullOrWhiteSpace(to)) query += "&to=" + Uri.EscapeDataString(to);
         if (!string.IsNullOrWhiteSpace(status)) query += "&status=" + Uri.EscapeDataString(status);
