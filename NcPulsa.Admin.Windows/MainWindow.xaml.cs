@@ -577,6 +577,14 @@ public partial class MainWindow : Window
             ReportSuccessText.Text = JsonNumber(totals, "success").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
             ReportRevenueText.Text = "Rp " + JsonNumber(totals, "revenue").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
             ReportProfitText.Text = "Rp " + JsonNumber(totals, "profit").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
+            if (root.TryGetProperty("shift_summary", out var shifts))
+            {
+                ReportShiftSummaryText.Text = $"Shift: {JsonNumber(shifts, "total_shifts"):N0} total • {JsonNumber(shifts, "open_shifts"):N0} aktif • {JsonNumber(shifts, "closed_shifts"):N0} ditutup • {JsonNumber(shifts, "shifts_with_difference"):N0} memiliki selisih • selisih bersih Rp {JsonNumber(shifts, "net_cash_difference"):N0}";
+            }
+            else
+            {
+                ReportShiftSummaryText.Text = "Ringkasan shift belum tersedia dari backend.";
+            }
             var lines = new List<string>();
             if (root.TryGetProperty("by_cashier", out var staffRows) && staffRows.ValueKind == JsonValueKind.Array)
                 foreach (var row in staffRows.EnumerateArray())
@@ -589,6 +597,7 @@ public partial class MainWindow : Window
             ReportSuccessText.Text = "—";
             ReportRevenueText.Text = "Rp —";
             ReportProfitText.Text = "Rp —";
+            ReportShiftSummaryText.Text = "Ringkasan shift gagal dimuat.";
             ReportCashierList.Text = "Laporan belum dapat dimuat: " + ex.Message;
         }
     }
@@ -639,6 +648,7 @@ public partial class MainWindow : Window
             AddLine($"Transaksi sukses: {ReportSuccessText.Text}");
             AddLine($"Omzet sukses: {ReportRevenueText.Text}");
             AddLine($"Laba sukses: {ReportProfitText.Text}");
+            AddLine($"Rekonsiliasi shift: {ReportShiftSummaryText.Text}");
             AddLine(" ");
             AddLine("RINCIAN PER KASIR", true, 13);
 
