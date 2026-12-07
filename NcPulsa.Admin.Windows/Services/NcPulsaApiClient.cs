@@ -75,21 +75,31 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
-    public async Task<List<TransactionHistoryRow>> GetTransactionsAsync(string? status = null, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<TransactionHistoryRow>> GetTransactionsPageAsync(
+        string? status = null, int offset = 0, int limit = 50, CancellationToken cancellationToken = default)
     {
-        var path = "api/transactions?limit=100&offset=0";
+        var safeOffset = Math.Max(0, offset);
+        var safeLimit = Math.Clamp(limit, 1, 100);
+        var path = $"api/transactions?limit={safeLimit}&offset={safeOffset}";
         if (!string.IsNullOrWhiteSpace(status)) path += "&status=" + Uri.EscapeDataString(status);
         using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
         using var json = await ReadJsonAsync(response, cancellationToken);
         EnsureSuccess(response, json);
-        if (!json.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
-            return new List<TransactionHistoryRow>();
-        return items.EnumerateArray().Select(item => new TransactionHistoryRow(
-            ReadText(item, "created_at"), ReadText(item, "username"), ReadText(item, "product_name"),
-            ReadText(item, "destination"), ReadLong(item, "selling_price"), ReadText(item, "status"),
-            string.IsNullOrWhiteSpace(ReadText(item, "serial_number")) ? ReadText(item, "provider_ref") : ReadText(item, "serial_number")
-        )).ToList();
+        var root = json.RootElement;
+        var rows = root.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array
+            ? items.EnumerateArray().Select(item => new TransactionHistoryRow(
+                ReadText(item, "created_at"), ReadText(item, "username"), ReadText(item, "product_name"),
+                ReadText(item, "destination"), ReadLong(item, "selling_price"), ReadText(item, "status"),
+                string.IsNullOrWhiteSpace(ReadText(item, "serial_number")) ? ReadText(item, "provider_ref") : ReadText(item, "serial_number")
+            )).ToList()
+            : new List<TransactionHistoryRow>();
+        return new PagedResult<TransactionHistoryRow>(rows, ReadInt(root, "total", rows.Count),
+            ReadInt(root, "limit", safeLimit), ReadInt(root, "offset", safeOffset));
     }
+
+    public async Task<List<TransactionHistoryRow>> GetTransactionsAsync(
+        string? status = null, CancellationToken cancellationToken = default)
+        => (await GetTransactionsPageAsync(status, cancellationToken: cancellationToken)).Items.ToList();
 
 
     // Cashier endpoints are implemented on the backend feature branch. These
