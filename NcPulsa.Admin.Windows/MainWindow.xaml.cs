@@ -66,7 +66,7 @@ public partial class MainWindow : Window
             : "Ringkasan operasional sesuai hak akses akun server.";
         IntegrationTitleText.Text = "Koneksi aman ke server pusat";
         IntegrationHintText.Text =
-            "Login admin telah diverifikasi oleh server NcPulsa. Menu penjualan kasir belum diaktifkan: backend saat ini belum memiliki endpoint transaksi khusus kasir. Panel web, APK, Worker, dan database produksi tidak diubah.";
+            "Login admin telah diverifikasi oleh server NcPulsa. API kasir sudah disiapkan pada branch pengembangan, tetapi belum diaktifkan di server produksi. Form transaksi tetap terkunci sampai backend diuji, migration ditinjau, dan deployment disetujui. Panel web, APK, Worker, dan database produksi tidak diubah.";
     }
 
     private async Task LoadDashboardAsync()
@@ -164,19 +164,19 @@ public partial class MainWindow : Window
     private void StaffNav_Click(object sender, RoutedEventArgs e)
     {
         ShowSection("Pengguna / Kasir", "Kelola akun karyawan dan status akses",
-            "Menunggu API pengelolaan kasir", "Admin nantinya dapat membuat akun kasir, mengatur hak akses, dan menonaktifkan akun. Role Kasir belum tersedia di backend saat ini.");
+            "Menunggu API pengelolaan kasir", "Admin nantinya dapat membuat akun kasir, mengatur hak akses, dan menonaktifkan akun. Pengelolaan role dan akun Kasir sudah disiapkan di branch backend; belum aktif di server produksi.");
     }
 
     private void ActivityNav_Click(object sender, RoutedEventArgs e)
     {
         ShowSection("Aktivitas Karyawan", "Pantau login, logout, dan aktivitas loket",
-            "Menunggu audit log kasir", "Aktivitas akan dicatat oleh server agar tidak dapat dimanipulasi dari komputer kasir. Endpoint audit khusus karyawan belum tersedia.");
+            "Menunggu audit log kasir", "Aktivitas akan dicatat oleh server agar tidak dapat dimanipulasi dari komputer kasir. Endpoint aktivitas kasir sudah disiapkan di branch backend; belum aktif di server produksi.");
     }
 
     private void ReportsNav_Click(object sender, RoutedEventArgs e)
     {
         ShowSection("Laporan Seluruh Kasir", "Ringkasan penjualan per karyawan dan metode pembayaran",
-            "Menunggu laporan kasir", "Laporan akan memisahkan penerimaan Tunai dan pembayaran Saldo Member. Data belum ditampilkan karena backend kasir belum dibuat.");
+            "Menunggu laporan kasir", "Laporan backend kasir sudah disiapkan di branch pengembangan. Data belum ditampilkan sampai pengujian dan aktivasi produksi disetujui.");
     }
 
     private void OpenCashier_Click(object sender, RoutedEventArgs e)
@@ -192,7 +192,7 @@ public partial class MainWindow : Window
         CashierFormPanel.Visibility = Visibility.Visible;
         CashierServiceText.Text = service;
         ShowSection("Transaksi Baru", "Form loket — " + service,
-            "Mode rancangan, belum terhubung", "Pilihan Tunai dan Saldo Member sudah direncanakan. Kontrol input dan proses tetap terkunci sampai API kasir tersedia.");
+            "Mode rancangan, belum terhubung", "Pilihan Tunai dan Saldo Member sudah direncanakan. Kontrol input dan proses tetap terkunci sampai API kasir selesai diuji dan tersedia di server produksi.");
         DashboardContentPanel.Visibility = Visibility.Collapsed;
         CashierFormPanel.Visibility = Visibility.Visible;
     }
