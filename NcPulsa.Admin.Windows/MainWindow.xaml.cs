@@ -21,6 +21,8 @@ public partial class MainWindow : Window
     private bool _isStaffLoading;
     private bool _isActivityLoading;
     private List<CashierStaffItem> _cashierStaff = new();
+    private HashSet<string> _cashierPermissions = new(StringComparer.Ordinal);
+    private bool _isCatalogLoading;
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
@@ -62,6 +64,7 @@ public partial class MainWindow : Window
             var permissions = root.TryGetProperty("permissions", out var list) && list.ValueKind == JsonValueKind.Array
                 ? list.EnumerateArray().Select(x => x.ToString()).ToHashSet(StringComparer.Ordinal)
                 : new HashSet<string>(StringComparer.Ordinal);
+            _cashierPermissions = permissions;
             if (!permissions.Contains("cashier.catalog.read"))
                 throw new UnauthorizedAccessException("Akun belum memiliki izin cashier.catalog.read.");
 
@@ -74,6 +77,9 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            _cashierPermissions.Clear();
+            ProductPicker.IsEnabled = false;
+            DestinationInput.IsEnabled = false;
             WindowTitleText.Text = "Akses Kasir Belum Tersedia";
             SubtitleText.Text = "Sesi login tidak cukup untuk membuka modul kasir.";
             TransactionsTodayText.Text = "—";
@@ -624,17 +630,58 @@ public partial class MainWindow : Window
         OpenCashierForm(service);
     }
 
-    private void OpenCashierForm(string service)
+    private async void OpenCashierForm(string service)
     {
+        if (!_isDemo && (!IsCashierSession() || !_cashierPermissions.Contains("cashier.catalog.read")))
+        {
+            MessageBox.Show("Katalog kasir hanya dapat dibuka setelah identitas dan izin kasir diverifikasi oleh server.", "Akses katalog", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         DashboardContentPanel.Visibility = Visibility.Collapsed;
         HistoryPanel.Visibility = Visibility.Collapsed;
         CashierFormPanel.Visibility = Visibility.Visible;
         CashierServiceText.Text = service;
-        ShowSection("Transaksi Baru", "Form loket — " + service,
-            "Mode rancangan, belum terhubung", "Pilihan Tunai dan Saldo Member sudah direncanakan. Kontrol input dan proses tetap terkunci sampai API kasir selesai diuji dan tersedia di server produksi.");
+        ShowSection("Katalog Produk", "Pratinjau harga jual dari server — " + service,
+            "Mode baca saja", "Daftar produk dan harga hanya dibaca. Input tujuan, pembayaran, pembuatan pesanan, pemotongan saldo, dan pengiriman ke provider tetap dinonaktifkan.");
         DashboardContentPanel.Visibility = Visibility.Collapsed;
         CashierFormPanel.Visibility = Visibility.Visible;
+        ProductPicker.IsEnabled = false;
+        DestinationInput.IsEnabled = false;
+        if (!_isDemo) await LoadCashierCatalogAsync();
+        else CatalogStatusText.Text = "Mode demo: katalog server tidak dimuat.";
     }
+
+    private async Task LoadCashierCatalogAsync()
+    {
+        if (_isDemo || _isCatalogLoading || !_cashierPermissions.Contains("cashier.catalog.read")) return;
+        _isCatalogLoading = true;
+        CatalogSearchButton.IsEnabled = false;
+        CatalogStatusText.Text = "Memuat katalog produk dari server…";
+        try
+        {
+            var search = string.IsNullOrWhiteSpace(CatalogSearchInput.Text) ? null : CatalogSearchInput.Text.Trim();
+            var page = await _api.GetCashierCatalogPageAsync(search, offset: 0, limit: 100);
+            ProductPicker.ItemsSource = page.Items;
+            ProductPicker.DisplayMemberPath = "DisplayLabel";
+            ProductPicker.IsEnabled = false;
+            CatalogStatusText.Text = page.Total == 0
+                ? "Tidak ada produk aktif yang cocok dengan pencarian."
+                : $"Menampilkan {page.Items.Count:N0} dari {page.Total:N0} produk aktif • hanya pratinjau harga.";
+        }
+        catch (Exception ex)
+        {
+            ProductPicker.ItemsSource = null;
+            CatalogStatusText.Text = "Katalog gagal dimuat: " + ex.Message;
+        }
+        finally
+        {
+            CatalogSearchButton.IsEnabled = true;
+            _isCatalogLoading = false;
+        }
+    }
+
+    private async void SearchCatalog_Click(object sender, RoutedEventArgs e)
+        => await LoadCashierCatalogAsync();
 
     private void CashPaymentRadio_Checked(object sender, RoutedEventArgs e)
     {
@@ -662,6 +709,7 @@ public partial class MainWindow : Window
 
     private async void Logout_Click(object sender, RoutedEventArgs e)
     {
+        _cashierPermissions.Clear();
         if (_isDemo)
         {
             _api.Dispose();
