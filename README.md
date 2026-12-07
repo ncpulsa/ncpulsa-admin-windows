@@ -80,3 +80,12 @@ Rancangan prasyarat autentikasi native multi-komputer tersedia di [docs/DESKTOP_
 - Tombol **Cek Status** hanya aktif untuk `queued/pending/unknown` dan memakai referensi provider yang sama. Tidak membuat order baru.
 - Tombol **Cetak Struk** hanya aktif untuk status `success`.
 - Endpoint backend masih di branch pengembangan. Karena itu halaman ini belum dapat dipastikan berfungsi terhadap server produksi. Belum ada build/kompilasi WPF atau uji printer setelah perubahan ini; lakukan build lokal dan uji dengan akun kasir uji setelah backend disetujui.
+
+
+## Admin penjualan dan laporan kasir (kode belum dirilis)
+- Halaman **Penjualan Seluruh Kasir** memakai `GET /api/cashiers/sales`, paginasi 50 baris, rentang tanggal, status, dan filter ID kasir. Data menampilkan nama/username kasir, produk, tujuan, metode pembayaran, harga, dan status.
+- Halaman **Laporan Seluruh Kasir** memakai `GET /api/cashiers/reports` dan menampilkan total order, sukses, omzet sukses, laba sukses, serta ringkasan per kasir.
+- Menu administrasi kini mempertimbangkan permission `cashier.reports.all`, `cashier.audit.read`, dan `cashiers.manage` selain permission admin yang sudah ada.
+- Filter ID kasir menerima ID akun kasir dari server; daftar akun belum otomatis dipilih dari dropdown.
+- Endpoint memerlukan backend pada branch `feature/cashier-backend-foundation`; tidak ada endpoint yang diaktifkan atau dipanggil pada produksi dalam pekerjaan ini.
+- Belum dilakukan build .NET/WPF atau uji respons API. Tanggal harus menggunakan format `YYYY-MM-DD`. Jangan menganggap angka laporan tersedia sampai backend dan migration kasir lolos tes serta deployment disetujui.
