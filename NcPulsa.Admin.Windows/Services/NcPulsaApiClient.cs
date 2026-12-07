@@ -75,6 +75,28 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+    public async Task<List<TransactionHistoryRow>> GetTransactionsAsync(string? status = null, CancellationToken cancellationToken = default)
+    {
+        var path = "api/transactions?limit=100&offset=0";
+        if (!string.IsNullOrWhiteSpace(status)) path += "&status=" + Uri.EscapeDataString(status);
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        using var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        if (!json.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+            return new List<TransactionHistoryRow>();
+        return items.EnumerateArray().Select(item => new TransactionHistoryRow(
+            ReadText(item, "created_at"), ReadText(item, "username"), ReadText(item, "product_name"),
+            ReadText(item, "destination"), ReadLong(item, "selling_price"), ReadText(item, "status"),
+            string.IsNullOrWhiteSpace(ReadText(item, "serial_number")) ? ReadText(item, "provider_ref") : ReadText(item, "serial_number")
+        )).ToList();
+    }
+
+    private static string ReadText(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : "";
+
+    private static long ReadLong(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.TryGetInt64(out var number) ? number : 0;
+
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Post, "api/auth/logout", "{}", cancellationToken);
@@ -114,4 +136,9 @@ public sealed class NcPulsaApiClient : IDisposable
         element.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
 
     public void Dispose() => _http.Dispose();
+}
+
+public sealed record TransactionHistoryRow(string CreatedAt, string Username, string ProductName, string Destination, long SellingPrice, string Status, string SerialOrReference)
+{
+    public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
 }
