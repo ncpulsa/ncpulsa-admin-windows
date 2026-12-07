@@ -66,6 +66,9 @@ public partial class MainWindow : Window
                 throw new UnauthorizedAccessException("Akun belum memiliki izin cashier.catalog.read.");
 
             ShowCashierLanding();
+            TransactionsNavButton.Visibility = permissions.Contains("cashier.sell") ? Visibility.Visible : Visibility.Collapsed;
+            HistoryNavButton.Visibility = permissions.Contains("cashier.history.self") ? Visibility.Visible : Visibility.Collapsed;
+            DashboardHistoryButton.Visibility = permissions.Contains("cashier.history.self") ? Visibility.Visible : Visibility.Collapsed;
             ServiceStatusText.Text = "AKSES TERVERIFIKASI";
             ServiceStatusHintText.Text = "Identitas kasir dan izin katalog dikonfirmasi oleh server.";
         }
@@ -86,6 +89,7 @@ public partial class MainWindow : Window
             IntegrationHintText.Text = ex.Message + " Hubungi administrator untuk memeriksa role dan permission akun.";
             TransactionsNavButton.Visibility = Visibility.Collapsed;
             HistoryNavButton.Visibility = Visibility.Collapsed;
+            DashboardHistoryButton.Visibility = Visibility.Collapsed;
             ReceiptNavButton.Visibility = Visibility.Collapsed;
         }
     }
