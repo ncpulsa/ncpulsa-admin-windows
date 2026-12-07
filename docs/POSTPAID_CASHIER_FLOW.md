@@ -18,15 +18,19 @@ Supported service examples are PLN postpaid and other Digiflazz postpaid billers
 8. Record success, pending/unknown, or failure. Pending/unknown is rechecked using the same provider reference; it must never create a second payment request.
 9. Print a receipt only when success is confirmed. Pending/unknown receipts must be clearly marked as not settled.
 
-## API contract to implement
+## API contract and implementation status
 
-All routes are under `/api/cashier/postpaid` and require cashier permissions plus authenticated desktop identity.
+All routes are mounted under `/api/cashier` and require `cashier.sell` permission. The current backend implementation is on `feature/cashier-backend-foundation` only; desktop device authentication is not implemented yet, so the routes are not production-ready.
 
-- `POST /inquiries`: `{ product_id, customer_no }` -> provider inquiry snapshot and opaque `inquiry_id`.
-- `GET /inquiries/:id`: fetch only the authenticated cashier's inquiry and its current expiry/status.
-- `POST /payments`: `{ inquiry_id, payment_method, cash_received?, authorization_id?, idempotency_key }` -> one durable payment attempt.
-- `POST /payments/:id/recheck`: status-only check using the original provider reference. Never dispatch a new payment.
-- `GET /history`: paginated postpaid-only cashier history.
+Implemented endpoints:
+- `POST /postpaid/inquiries`: `{ product_id, destination, payment_method, member_id? }` -> provider inquiry snapshot and `inquiry.id` / `inquiry.quote_id`.
+- `POST /postpaid/inquiries/:id/pay`: `{ payment_method, cash_received?, authorization_id?, idempotency_key }` -> one durable payment attempt.
+- `POST /postpaid/sales/:id/recheck`: status-only check using the original inquiry reference; never dispatches a second payment.
+
+Still to implement before release:
+- `GET /postpaid/inquiries/:id` and paginated `GET /postpaid/history`.
+- Provider re-inquiry/revalidation immediately before payment and conflict handling when identity or total changes.
+- Automated tests for concurrent payment, idempotent retry, wallet refund, and shift-close behavior.
 
 The inquiry response must normalize provider fields: `customer_name`, `customer_no`, `bill_period`, `tariff`, `bill_amount`, `admin_fee`, `total_amount`, `provider_cost`, `expires_at`, `status`, and a safe `message`. Preserve a bounded raw provider snapshot server-side for audit, but do not expose credentials or unfiltered raw responses to the desktop.
 
@@ -46,7 +50,7 @@ The inquiry response must normalize provider fields: `customer_name`, `customer_
 
 ## UI requirements
 
-The postpaid screen must not show the prepaid product picker/payment form as if it were the same flow. Use a dedicated inquiry panel, bill detail panel, explicit confirmation, and payment result state. Disable payment until inquiry succeeds and all server-derived bill details are visible. On expiry or amount mismatch, clear confirmation and require a new inquiry.
+The Windows source now has a separate postpaid bill-detail panel and API client methods for inquiry, payment, and recheck. The inquiry and payment buttons remain disabled, and the destination input remains locked, until desktop device authentication, backend deployment approval, and the missing UI confirmation/revalidation steps are completed. Do not treat the current panel as an operational payment screen.
 
 ## Release gate
 
