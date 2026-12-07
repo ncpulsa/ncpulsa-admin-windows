@@ -324,7 +324,9 @@ public partial class MainWindow : Window
         if (_isDemo) return;
         try
         {
-            using var data = await _api.GetCashierReportsAsync();
+            var from = string.IsNullOrWhiteSpace(CashierReportsFromInput.Text) ? null : CashierReportsFromInput.Text.Trim();
+            var to = string.IsNullOrWhiteSpace(CashierReportsToInput.Text) ? null : CashierReportsToInput.Text.Trim();
+            using var data = await _api.GetCashierReportsAsync(from, to);
             var root = data.RootElement;
             var totals = root.TryGetProperty("totals", out var t) ? t : default;
             ReportTotalText.Text = JsonNumber(totals, "total").ToString("N0", CultureInfo.GetCultureInfo("id-ID"));
@@ -342,6 +344,8 @@ public partial class MainWindow : Window
             ReportCashierList.Text = "Laporan belum dapat dimuat: " + ex.Message;
         }
     }
+
+    private async void CashierReportsFilter_Click(object sender, RoutedEventArgs e) => await LoadCashierReportsAsync();
 
     private static long JsonNumber(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) && value.TryGetInt64(out var number) ? number : 0;
