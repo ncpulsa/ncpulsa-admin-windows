@@ -559,6 +559,11 @@ public partial class MainWindow : Window
     private async Task LoadCashierReportsAsync()
     {
         if (_isDemo) return;
+        ReportTotalText.Text = "Memuat…";
+        ReportSuccessText.Text = "Memuat…";
+        ReportRevenueText.Text = "Rp —";
+        ReportProfitText.Text = "Rp —";
+        ReportCashierList.Text = "Memuat laporan…";
         try
         {
             var from = string.IsNullOrWhiteSpace(CashierReportsFromInput.Text) ? null : CashierReportsFromInput.Text.Trim();
@@ -578,6 +583,10 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            ReportTotalText.Text = "—";
+            ReportSuccessText.Text = "—";
+            ReportRevenueText.Text = "Rp —";
+            ReportProfitText.Text = "Rp —";
             ReportCashierList.Text = "Laporan belum dapat dimuat: " + ex.Message;
         }
     }
