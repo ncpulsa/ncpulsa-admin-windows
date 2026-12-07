@@ -71,9 +71,11 @@ public partial class MainWindow : Window
                 throw new UnauthorizedAccessException("Akun belum memiliki izin cashier.catalog.read.");
 
             ShowCashierLanding();
-            TransactionsNavButton.Visibility = permissions.Contains("cashier.sell") ? Visibility.Visible : Visibility.Collapsed;
-            HistoryNavButton.Visibility = permissions.Contains("cashier.history.self") ? Visibility.Visible : Visibility.Collapsed;
-            DashboardHistoryButton.Visibility = permissions.Contains("cashier.history.self") ? Visibility.Visible : Visibility.Collapsed;
+            // POS commit and cashier history APIs are not yet deployed/verified.
+            // Keep operational navigation closed even if a permission is present.
+            TransactionsNavButton.Visibility = Visibility.Collapsed;
+            HistoryNavButton.Visibility = Visibility.Collapsed;
+            DashboardHistoryButton.Visibility = Visibility.Collapsed;
             ServiceStatusText.Text = "AKSES TERVERIFIKASI";
             ServiceStatusHintText.Text = "Identitas kasir dan izin katalog dikonfirmasi oleh server.";
         }
