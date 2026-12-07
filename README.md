@@ -115,6 +115,10 @@ Menu administrasi desktop sekarang ditampilkan berdasarkan izin spesifik dari se
 
 Handler halaman juga memeriksa izin sebelum membuka halaman. Pemeriksaan desktop ini hanya lapisan pengalaman pengguna; backend wajib tetap memvalidasi izin pada setiap endpoint. Aplikasi tidak menyediakan editor pemberian izin/role karena perubahan role harus ditentukan oleh kebijakan dan endpoint admin server yang telah diaudit.
 
+## Shift kasir (rancangan)
+
+Rancangan shift bersama untuk beberapa komputer tersedia di [docs/CASHIER_SHIFT_DESIGN.md](docs/CASHIER_SHIFT_DESIGN.md). Shift harus dikelola server, bukan file lokal, dan transaksi wajib terikat ke shift aktif yang tervalidasi. Fitur buka/tutup shift belum diimplementasikan; transaksi POS tetap terkunci sampai backend shift, pengujian, dan autentikasi desktop selesai.
+
 ## Ekspor laporan kasir
 
 Halaman **Penjualan Seluruh Kasir** memiliki aksi **Ekspor halaman CSV**. File menggunakan UTF-8 BOM agar karakter Indonesia terbaca di Excel, setiap kolom teks di-escape, dan nilai teks yang berpotensi menjadi formula spreadsheet dinetralkan. Ekspor hanya mencakup baris pada halaman yang sedang tampil (maksimal 50 baris), mengikuti filter tanggal/status/kasir yang sedang diterapkan; pindah halaman untuk mengekspor halaman lain.
