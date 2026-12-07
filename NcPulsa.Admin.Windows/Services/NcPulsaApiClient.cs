@@ -126,6 +126,27 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+
+    public async Task<JsonDocument> CreateCashierAuthorizationAsync(
+        string quoteId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Post,
+            "api/cashier/quotes/" + Uri.EscapeDataString(quoteId) + "/authorization", "{}", cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> GetCashierAuthorizationAsync(
+        string quoteId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Get,
+            "api/cashier/quotes/" + Uri.EscapeDataString(quoteId) + "/authorization", null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     public async Task<JsonDocument> CommitCashierSaleAsync(
         string quoteId, string paymentMethod, string idempotencyKey,
         long? cashReceived = null, string? authorizationId = null,
