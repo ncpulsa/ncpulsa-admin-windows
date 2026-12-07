@@ -42,7 +42,7 @@ function Assert-ReleaseSource {
             }
             $source = Get-Content -LiteralPath $codeBehind -Raw
             foreach ($handler in $handlers) {
-                if ($source -notmatch ("\\b" + [regex]::Escape($handler) + "\\s*\\(")) {
+                                if ($source -notmatch ([regex]::Escape($handler) + '\s*\(')) {
                     throw "Event handler '$handler' tidak ditemukan pada $codeBehind"
                 }
             }
@@ -56,7 +56,7 @@ Write-Host "Memeriksa .NET SDK..."
 $sdks = dotnet --list-sdks
 if ($LASTEXITCODE -ne 0 -or -not $sdks) { throw ".NET SDK tidak ditemukan. Pasang .NET 10 SDK terlebih dahulu." }
 $sdks | Write-Host
-if (-not ($sdks -match "^10\\.")) { throw "Project ini membutuhkan .NET 10 SDK. SDK yang terdeteksi belum memuat versi 10.x." }
+if (-not ($sdks -match '^10\.')) { throw "Project ini membutuhkan .NET 10 SDK. SDK yang terdeteksi belum memuat versi 10.x." }
 
 Assert-ReleaseSource
 
