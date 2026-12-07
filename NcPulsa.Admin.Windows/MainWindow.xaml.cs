@@ -457,6 +457,9 @@ public partial class MainWindow : Window
         ShowSection("Penjualan Seluruh Kasir", "Pantau transaksi semua loket tanpa mencampur transaksi member",
             "Data POS terpisah", "Daftar ini memakai endpoint penjualan kasir khusus dan izin laporan seluruh kasir.");
         CashierSalesPanel.Visibility = Visibility.Visible;
+        if (_session.Role.Equals("Super Admin", StringComparison.OrdinalIgnoreCase) ||
+            _session.Permissions.Contains("cashiers.manage"))
+            await LoadCashierStaffAsync();
         _cashierSalesOffset = 0;
         await LoadCashierSalesAsync();
     }
