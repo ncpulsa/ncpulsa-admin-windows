@@ -91,6 +91,95 @@ public sealed class NcPulsaApiClient : IDisposable
         )).ToList();
     }
 
+
+    // Cashier endpoints are implemented on the backend feature branch. These
+    // methods are deliberately not wired to the live UI until that backend
+    // branch is reviewed, migrated and deployed with explicit approval.
+    public async Task<List<CashierProduct>> GetCashierCatalogAsync(
+        string? search = null, string? category = null, CancellationToken cancellationToken = default)
+    {
+        var query = "api/cashier/catalog?limit=100&offset=0";
+        if (!string.IsNullOrWhiteSpace(search)) query += "&search=" + Uri.EscapeDataString(search.Trim());
+        if (!string.IsNullOrWhiteSpace(category)) query += "&category=" + Uri.EscapeDataString(category.Trim());
+        using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
+        using var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        if (!json.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+            return new List<CashierProduct>();
+        return items.EnumerateArray().Select(item => new CashierProduct(
+            ReadText(item, "id"), ReadText(item, "name"), ReadText(item, "brand"),
+            ReadText(item, "product_type"), ReadLong(item, "selling_price"),
+            ReadText(item, "category_name"), ReadText(item, "category_slug")
+        )).ToList();
+    }
+
+    public async Task<JsonDocument> CreateCashierQuoteAsync(
+        string productId, string destination, string paymentMethod, string? memberId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new {
+            product_id = productId, destination, payment_method = paymentMethod, member_id = memberId
+        });
+        using var response = await SendAsync(HttpMethod.Post, "api/cashier/quotes", payload, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> CommitCashierSaleAsync(
+        string quoteId, string paymentMethod, string idempotencyKey,
+        long? cashReceived = null, string? authorizationId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var payload = JsonSerializer.Serialize(new {
+            quote_id = quoteId, payment_method = paymentMethod,
+            cash_received = cashReceived, authorization_id = authorizationId,
+            idempotency_key = idempotencyKey
+        });
+        using var response = await SendAsync(HttpMethod.Post, "api/cashier/sales/commit", payload,
+            cancellationToken, new Dictionary<string, string> { ["Idempotency-Key"] = idempotencyKey });
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<List<CashierHistoryRow>> GetCashierHistoryAsync(
+        string? status = null, CancellationToken cancellationToken = default)
+    {
+        var path = "api/cashier/history?limit=100&offset=0";
+        if (!string.IsNullOrWhiteSpace(status)) path += "&status=" + Uri.EscapeDataString(status);
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        using var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        if (!json.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+            return new List<CashierHistoryRow>();
+        return items.EnumerateArray().Select(item => new CashierHistoryRow(
+            ReadText(item, "id"), ReadText(item, "created_at"), ReadText(item, "product_name"),
+            ReadText(item, "destination"), ReadLong(item, "selling_price"),
+            ReadText(item, "payment_method"), ReadText(item, "status"),
+            ReadText(item, "provider_serial"), ReadText(item, "provider_ref"),
+            ReadText(item, "provider_message")
+        )).ToList();
+    }
+
+    public async Task<JsonDocument> ResumeCashierSaleAsync(string saleId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Post,
+            "api/cashier/sales/" + Uri.EscapeDataString(saleId) + "/resume", "{}", cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> RecheckCashierSaleAsync(string saleId, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Post,
+            "api/cashier/sales/" + Uri.EscapeDataString(saleId) + "/recheck", "{}", cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     private static string ReadText(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : "";
 
@@ -105,10 +194,13 @@ public sealed class NcPulsaApiClient : IDisposable
     }
 
     private async Task<HttpResponseMessage> SendAsync(
-        HttpMethod method, string path, string? json, CancellationToken cancellationToken)
+        HttpMethod method, string path, string? json, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? extraHeaders = null)
     {
         using var request = new HttpRequestMessage(method, path);
         request.Headers.TryAddWithoutValidation("Origin", AllowedOrigin);
+        if (extraHeaders is not null)
+            foreach (var header in extraHeaders) request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         if (json is not null)
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
         return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
@@ -139,6 +231,17 @@ public sealed class NcPulsaApiClient : IDisposable
 }
 
 public sealed record TransactionHistoryRow(string CreatedAt, string Username, string ProductName, string Destination, long SellingPrice, string Status, string SerialOrReference)
+{
+    public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
+}
+
+
+public sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
+{
+    public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
+}
+
+public sealed record CashierHistoryRow(string Id, string CreatedAt, string ProductName, string Destination, long SellingPrice, string PaymentMethod, string Status, string ProviderSerial, string ProviderReference, string ProviderMessage)
 {
     public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
 }
