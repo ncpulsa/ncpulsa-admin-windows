@@ -32,6 +32,7 @@ public sealed class NcPulsaApiClient : IDisposable
         {
             CookieContainer = cookies,
             UseCookies = true,
+            AllowAutoRedirect = false,
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate
         };
         _http = new HttpClient(handler)
@@ -53,18 +54,27 @@ public sealed class NcPulsaApiClient : IDisposable
         using var meJson = await ReadJsonAsync(meResponse, cancellationToken);
         EnsureSuccess(meResponse, meJson);
 
-        var admin = meJson.RootElement.GetProperty("admin");
+        if (!meJson.RootElement.TryGetProperty("admin", out var admin) || admin.ValueKind != JsonValueKind.Object)
+            throw new InvalidOperationException("Server tidak mengembalikan identitas akun admin yang valid.");
+
+        var id = GetString(admin, "id").Trim();
+        var accountName = GetString(admin, "username").Trim();
+        var displayName = GetString(admin, "display_name").Trim();
+        var role = GetString(admin, "role").Trim();
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(accountName) || string.IsNullOrWhiteSpace(role))
+            throw new InvalidOperationException("Identitas akun dari server tidak lengkap. Login ditolak demi keamanan.");
+
         var permissions = admin.TryGetProperty("permissions", out var permissionArray)
             && permissionArray.ValueKind == JsonValueKind.Array
-                ? permissionArray.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToArray()
+                ? permissionArray.EnumerateArray()
+                    .Where(x => x.ValueKind == JsonValueKind.String)
+                    .Select(x => x.GetString()?.Trim() ?? "")
+                    .Where(x => x.Length > 0)
+                    .Distinct(StringComparer.Ordinal)
+                    .ToArray()
                 : Array.Empty<string>();
 
-        return new AdminSession(
-            GetString(admin, "id"),
-            GetString(admin, "username"),
-            GetString(admin, "display_name"),
-            GetString(admin, "role"),
-            permissions);
+        return new AdminSession(id, accountName, displayName, role, permissions);
     }
 
     public async Task<JsonDocument> GetDashboardAsync(CancellationToken cancellationToken = default)
