@@ -18,3 +18,13 @@ Repo ini terpisah dari panel web, aplikasi Android, Cloudflare Worker, dan D1 pr
 
 ## Build
 Target .NET 10 WPF. Build dan packaging EXE dilakukan dari PC Windows dengan .NET 10 SDK.
+
+## Uji tampilan tanpa server
+
+Aplikasi menyediakan **Buka Mode Demo (Tanpa Server)** pada layar masuk. Mode ini hanya untuk memeriksa tampilan dan navigasi; tidak menghubungi API, tidak memproses transaksi, dan tidak memotong saldo.
+
+## Membuat EXE Windows
+
+Di Windows x64 dengan .NET 10 SDK, jalankan `build-release.ps1` dari folder repository. Hasil self-contained EXE berada di `artifacts/win-x64/NcPulsa.Admin.Windows.exe`.
+
+Panduan lengkap: [docs/DEMO_TESTING.md](docs/DEMO_TESTING.md).
