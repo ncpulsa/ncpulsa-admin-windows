@@ -14,6 +14,8 @@ public partial class CashierReceiptWindow : Window
     public CashierReceiptWindow(CashierHistoryRow sale)
     {
         _sale = sale ?? throw new ArgumentNullException(nameof(sale));
+        if (!string.Equals(_sale.Status, "success", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Struk penjualan hanya dapat dicetak setelah transaksi berstatus sukses.");
         InitializeComponent();
         _document = BuildReceipt(sale);
         ReceiptDocumentViewer.Document = _document;
