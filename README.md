@@ -121,7 +121,7 @@ Rancangan dan source UI shift tersedia di [docs/CASHIER_SHIFT_DESIGN.md](docs/CA
 
 ## Ekspor laporan kasir
 
-Halaman **Penjualan Seluruh Kasir** memiliki aksi **Ekspor semua hasil CSV**. File menggunakan UTF-8 BOM agar karakter Indonesia terbaca di Excel, setiap kolom teks di-escape, dan nilai teks yang berpotensi menjadi formula spreadsheet dinetralkan. Ekspor mengambil seluruh halaman hasil filter tanggal/status/kasir melalui paginasi server, hingga batas aman 20.000 baris per file. Jika hasil lebih banyak, persempit filter sebelum mengekspor.
+Halaman **Penjualan Seluruh Kasir** memiliki aksi **Ekspor semua hasil CSV**. File menggunakan UTF-8 BOM agar karakter Indonesia terbaca di Excel, setiap kolom teks di-escape, dan nilai teks yang berpotensi menjadi formula spreadsheet dinetralkan. Ekspor mengambil seluruh halaman hasil filter tanggal/status/kasir melalui paginasi server, hingga batas aman 20.000 baris per file. Jika hasil lebih banyak, persempit filter sebelum mengekspor. Ekspor juga membatalkan proses jika total berubah selama pengambilan halaman, ada halaman kosong sebelum waktunya, atau ID transaksi kosong/duplikat; ini mencegah file parsial atau penggandaan baris.
 
 Halaman **Laporan Seluruh Kasir** memiliki aksi **Cetak / Simpan PDF** melalui dialog printer Windows. Untuk membuat PDF, pilih printer **Microsoft Print to PDF** jika tersedia. Isi laporan berasal dari ringkasan server yang sedang tampil. Fitur ekspor/cetak ini hanya membaca data dan tidak mengubah transaksi.
 
