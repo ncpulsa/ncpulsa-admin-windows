@@ -20,6 +20,14 @@
         <Button x:Name="CatalogSearchButton" Content="Cari" Click="SearchCatalog_Click" DockPanel.Dock="Right" Width="78" Height="38" Margin="8,0,0,0" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
         <TextBox x:Name="CatalogSearchInput" Height="38" Padding="9" ToolTip="Cari nama atau kode produk"/>
       </DockPanel>
+      <TextBlock Text="Kategori" FontWeight="SemiBold" Foreground="#34495A" Margin="0,5,0,0"/>
+      <ComboBox x:Name="CatalogCategoryPicker" Height="36" Margin="0,6,0,8" DisplayMemberPath="Name" SelectedValuePath="Slug"/>
+      <DockPanel LastChildFill="False" Margin="0,0,0,9">
+        <TextBlock x:Name="CatalogPageText" Text="Halaman 1" VerticalAlignment="Center" Foreground="#718096"/>
+        <Button x:Name="CatalogNextButton" Content="Berikutnya →" Click="CatalogNext_Click" DockPanel.Dock="Right" Padding="11,5" Margin="5,0,0,0" IsEnabled="False" Background="#EDF3F6" Foreground="#34495A"/>
+        <Button x:Name="CatalogPreviousButton" Content="← Sebelumnya" Click="CatalogPrevious_Click" DockPanel.Dock="Right" Padding="11,5" IsEnabled="False" Background="#EDF3F6" Foreground="#34495A"/>
+      </DockPanel>
+      </DockPanel>
       <TextBlock x:Name="CatalogStatusText" Text="Katalog belum dimuat." Foreground="#718096" FontSize="11" Margin="0,0,0,9" TextWrapping="Wrap"/>
       <TextBlock Text="Daftar produk (pratinjau)" FontWeight="SemiBold" Foreground="#34495A"/>
       <ComboBox x:Name="ProductPicker" Height="42" Margin="0,7,0,18" IsEnabled="False"/>
