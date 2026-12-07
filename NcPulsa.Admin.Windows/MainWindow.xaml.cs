@@ -565,6 +565,7 @@ public partial class MainWindow : Window
         ReportSuccessText.Text = "Memuat…";
         ReportRevenueText.Text = "Rp —";
         ReportProfitText.Text = "Rp —";
+        ReportShiftSummaryText.Text = "Memuat ringkasan shift…";
         ReportCashierList.Text = "Memuat laporan…";
         try
         {
