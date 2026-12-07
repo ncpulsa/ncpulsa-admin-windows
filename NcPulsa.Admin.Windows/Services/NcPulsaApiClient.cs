@@ -133,8 +133,11 @@ public sealed class NcPulsaApiClient : IDisposable
                 ReadText(item, "category_name"), ReadText(item, "category_slug")
             )).ToList()
             : new List<CashierProduct>();
+        var categories = root.TryGetProperty("categories", out var categoryArray) && categoryArray.ValueKind == JsonValueKind.Array
+            ? categoryArray.EnumerateArray().Select(item => new CashierCategory(ReadText(item, "slug"), ReadText(item, "name"))).ToList()
+            : new List<CashierCategory>();
         return new PagedResult<CashierProduct>(items, ReadInt(root, "total", items.Count),
-            ReadInt(root, "limit", safeLimit), ReadInt(root, "offset", safeOffset));
+            ReadInt(root, "limit", safeLimit), ReadInt(root, "offset", safeOffset), categories);
     }
 
     public async Task<List<CashierProduct>> GetCashierCatalogAsync(
@@ -414,7 +417,7 @@ public sealed record TransactionHistoryRow(string CreatedAt, string Username, st
 }
 
 
-public sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
+public sealed record CashierCategory(string Slug, string Name);\n\npublic sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
 {
     public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
     public string DisplayLabel => $"{Name} — {SellingPriceDisplay}" + (string.IsNullOrWhiteSpace(CategoryName) ? "" : $" • {CategoryName}");
@@ -427,7 +430,7 @@ public sealed record CashierHistoryRow(string Id, string CreatedAt, string Produ
 }
 
 
-public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Limit, int Offset)
+public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Limit, int Offset, IReadOnlyList<CashierCategory>? Categories = null)
 {
     public int CurrentPage => Limit <= 0 ? 1 : (Offset / Limit) + 1;
     public int TotalPages => Limit <= 0 ? 0 : (int)Math.Ceiling(Total / (double)Limit);
