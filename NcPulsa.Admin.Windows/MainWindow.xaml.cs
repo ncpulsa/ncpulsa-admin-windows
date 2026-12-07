@@ -18,6 +18,8 @@ public partial class MainWindow : Window
     private bool _isCashierHistoryLoading;
     private int _cashierSalesOffset;
     private bool _isCashierSalesLoading;
+    private bool _isStaffLoading;
+    private List<CashierStaffItem> _cashierStaff = new();
 
     public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
     {
@@ -299,10 +301,107 @@ public partial class MainWindow : Window
             "Cetak struk belum diaktifkan", "Fitur cetak akan mengambil data transaksi yang sudah tersimpan di server. Tidak ada struk palsu atau transaksi contoh yang dicetak.");
     }
 
-    private void StaffNav_Click(object sender, RoutedEventArgs e)
+    private async void StaffNav_Click(object sender, RoutedEventArgs e)
     {
-        ShowSection("Pengguna / Kasir", "Kelola akun karyawan dan status akses",
-            "Menunggu API pengelolaan kasir", "Admin nantinya dapat membuat akun kasir, mengatur hak akses, dan menonaktifkan akun. Pengelolaan role dan akun Kasir sudah disiapkan di branch backend; belum aktif di server produksi.");
+        ShowSection("Pengguna / Kasir", "Buat akun, ubah nama, dan atur status akses karyawan",
+            "Pengelolaan akun kasir", "Daftar dan perubahan akun menggunakan API khusus. Password tidak dapat dibaca kembali setelah akun dibuat.");
+        StaffPanel.Visibility = Visibility.Visible;
+        await LoadCashierStaffAsync();
+    }
+
+    private async Task LoadCashierStaffAsync()
+    {
+        if (_isDemo || _isStaffLoading) return;
+        _isStaffLoading = true;
+        try
+        {
+            using var data = await _api.GetCashierStaffAsync();
+            var root = data.RootElement;
+            var rows = new List<CashierStaffItem>();
+            if (root.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var row in items.EnumerateArray())
+                    rows.Add(new CashierStaffItem(JsonString(row, "id"), JsonString(row, "display_name"),
+                        JsonString(row, "username"), JsonString(row, "email"), JsonString(row, "status"),
+                        JsonString(row, "last_login_at"), JsonString(row, "created_at")));
+            }
+            _cashierStaff = rows;
+            CashierStaffGrid.ItemsSource = rows;
+            CashierStaffCountText.Text = $"{rows.Count:N0} akun kasir";
+            var previous = CashierSalesCashierFilter.SelectedValue?.ToString();
+            CashierSalesCashierFilter.ItemsSource = rows;
+            if (!string.IsNullOrWhiteSpace(previous))
+                CashierSalesCashierFilter.SelectedValue = previous;
+        }
+        catch (Exception ex)
+        {
+            CashierStaffCountText.Text = "Gagal memuat daftar kasir.";
+            MessageBox.Show("Daftar akun kasir belum dapat dimuat. Pastikan backend pengelolaan kasir sudah tersedia dan akun memiliki izin cashiers.manage.\\n\\n" + ex.Message,
+                "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _isStaffLoading = false; }
+    }
+
+    private async void RefreshCashierStaff_Click(object sender, RoutedEventArgs e) => await LoadCashierStaffAsync();
+
+    private async void CreateCashier_Click(object sender, RoutedEventArgs e)
+    {
+        var name = NewCashierNameInput.Text.Trim();
+        var username = NewCashierUsernameInput.Text.Trim();
+        var email = NewCashierEmailInput.Text.Trim();
+        var password = NewCashierPasswordInput.Password;
+        if (name.Length < 2 || username.Length < 3 || password.Length < 12)
+        {
+            MessageBox.Show("Isi nama, username minimal 3 karakter, dan password minimal 12 karakter.", "Validasi akun kasir", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MessageBox.Show($"Buat akun kasir untuk {name} (@{username})?", "Konfirmasi pembuatan akun", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        try
+        {
+            using var result = await _api.CreateCashierStaffAsync(username, name, email, password);
+            NewCashierNameInput.Clear(); NewCashierUsernameInput.Clear(); NewCashierEmailInput.Clear(); NewCashierPasswordInput.Clear();
+            MessageBox.Show("Akun kasir berhasil dibuat. Simpan dan sampaikan password sementara secara aman.", "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Information);
+            await LoadCashierStaffAsync();
+        }
+        catch (Exception ex) { MessageBox.Show("Akun kasir tidak berhasil dibuat: " + ex.Message, "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private async Task ChangeSelectedCashierAsync(string? status = null, string? displayName = null)
+    {
+        if (CashierStaffGrid.SelectedItem is not CashierStaffItem staff)
+        {
+            MessageBox.Show("Pilih akun kasir terlebih dahulu.", "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try
+        {
+            using var result = await _api.UpdateCashierStaffAsync(staff.Id, status, displayName);
+            await LoadCashierStaffAsync();
+            MessageBox.Show("Perubahan akun kasir berhasil disimpan.", "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { MessageBox.Show("Perubahan akun kasir gagal: " + ex.Message, "NcPulsa", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private async void ActivateCashier_Click(object sender, RoutedEventArgs e)
+    {
+        if (CashierStaffGrid.SelectedItem is CashierStaffItem staff &&
+            MessageBox.Show($"Aktifkan kembali akun @{staff.Username}?", "Aktifkan Kasir", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            await ChangeSelectedCashierAsync(status: "active");
+    }
+
+    private async void DeactivateCashier_Click(object sender, RoutedEventArgs e)
+    {
+        if (CashierStaffGrid.SelectedItem is CashierStaffItem staff &&
+            MessageBox.Show($"Nonaktifkan akun @{staff.Username}? Kasir tidak dapat login setelah status berubah.", "Nonaktifkan Kasir", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+            await ChangeSelectedCashierAsync(status: "inactive");
+    }
+
+    private async void RenameCashier_Click(object sender, RoutedEventArgs e)
+    {
+        if (CashierStaffGrid.SelectedItem is not CashierStaffItem staff) return;
+        var dialog = new CashierNameDialog(staff.DisplayName) { Owner = this };
+        if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.NewName) && dialog.NewName.Trim() != staff.DisplayName)
+            await ChangeSelectedCashierAsync(displayName: dialog.NewName.Trim());
     }
 
     private void ActivityNav_Click(object sender, RoutedEventArgs e)
@@ -373,7 +472,7 @@ public partial class MainWindow : Window
             var from = string.IsNullOrWhiteSpace(CashierSalesFromInput.Text) ? null : CashierSalesFromInput.Text.Trim();
             var to = string.IsNullOrWhiteSpace(CashierSalesToInput.Text) ? null : CashierSalesToInput.Text.Trim();
             var status = (CashierSalesStatusFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
-            var cashierId = string.IsNullOrWhiteSpace(CashierSalesCashierIdInput.Text) ? null : CashierSalesCashierIdInput.Text.Trim();
+            var cashierId = CashierSalesCashierFilter.SelectedValue?.ToString();
             var page = await _api.GetCashierSalesPageAsync(from, to, status, cashierId, Math.Max(0, offset ?? _cashierSalesOffset), 50);
             _cashierSalesOffset = page.Offset;
             CashierSalesGrid.ItemsSource = page.Items;
@@ -426,6 +525,8 @@ public partial class MainWindow : Window
         CashPaymentDetails.Visibility = Visibility.Collapsed;
         WalletPaymentDetails.Visibility = Visibility.Visible;
     }
+
+    private sealed record CashierStaffItem(string Id, string DisplayName, string Username, string Email, string Status, string LastLogin, string CreatedAt);
 
     private static long ReadNumber(JsonElement root, string name)
     {
