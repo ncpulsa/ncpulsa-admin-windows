@@ -29,6 +29,7 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 - [ ] Uji skala layar, resolusi, dan ukuran font pada beberapa PC.
 - [ ] Uji printer thermal 58 mm, 80 mm, dan printer Windows standar.
 - [ ] Uji ekspor CSV pada Excel/LibreOffice, termasuk teks berawalan formula dan karakter khusus.
+- [ ] Uji ekspor saat data berubah bersamaan: aplikasi harus membatalkan ekspor jika total berubah, halaman kosong sebelum waktunya, atau ID transaksi duplikat; tidak boleh membuat CSV parsial.
 - [ ] Uji cetak laporan ke Microsoft Print to PDF dan printer fisik; pastikan seluruh halaman terbaca.
 
 ### B. Autentikasi dan otorisasi
