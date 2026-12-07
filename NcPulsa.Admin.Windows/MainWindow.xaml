@@ -41,4 +41,30 @@
       <Button Content="PROSES TRANSAKSI" Height="46" IsEnabled="False" Background="#17A2B8" Foreground="White" FontWeight="Bold" BorderThickness="0"/>
     </StackPanel>
   </ScrollViewer>
+</Border>
+<Border x:Name="HistoryPanel" Grid.Row="3" Visibility="Collapsed" Background="White" CornerRadius="14" BorderBrush="#E3EAF0" BorderThickness="1" Padding="18">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <DockPanel Grid.Row="0" Margin="0,0,0,14">
+   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+    <TextBlock Text="Status:" VerticalAlignment="Center" Foreground="#536575" Margin="0,0,8,0"/>
+    <ComboBox x:Name="HistoryStatusFilter" Width="130" Height="34" SelectedIndex="0" Margin="0,0,10,0">
+     <ComboBoxItem Content="Semua"/><ComboBoxItem Content="Pending" Tag="pending"/><ComboBoxItem Content="Sukses" Tag="success"/><ComboBoxItem Content="Gagal" Tag="failed"/>
+    </ComboBox>
+    <Button Content="Muat Ulang" Click="RefreshHistory_Click" Padding="16,6" Background="#17A2B8" Foreground="White" BorderThickness="0"/>
+   </StackPanel>
+   <TextBlock x:Name="HistoryCountText" DockPanel.Dock="Right" Text="— transaksi" VerticalAlignment="Center" Foreground="#718096"/>
+  </DockPanel>
+  <DataGrid x:Name="HistoryGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="38" Background="White" BorderThickness="0" AlternatingRowBackground="#F7FAFC">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Tanggal" Binding="{Binding CreatedAt}" Width="150"/>
+    <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="110"/>
+    <DataGridTextColumn Header="Produk" Binding="{Binding ProductName}" Width="*"/>
+    <DataGridTextColumn Header="Tujuan" Binding="{Binding Destination}" Width="135"/>
+    <DataGridTextColumn Header="Harga Jual" Binding="{Binding SellingPriceDisplay}" Width="115"/>
+    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90"/>
+    <DataGridTextColumn Header="SN / Ref" Binding="{Binding SerialOrReference}" Width="150"/>
+   </DataGrid.Columns>
+  </DataGrid>
+ </Grid>
 </Border></Grid></Grid></Window>
