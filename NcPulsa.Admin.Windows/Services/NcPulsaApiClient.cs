@@ -229,7 +229,11 @@ public sealed class NcPulsaApiClient : IDisposable
         string cashierId, string? status = null, string? displayName = null,
         CancellationToken cancellationToken = default)
     {
-        var payload = JsonSerializer.Serialize(new { status, display_name = displayName });
+        var changes = new Dictionary<string, object?>();
+        if (status is not null) changes["status"] = status;
+        if (displayName is not null) changes["display_name"] = displayName;
+        if (changes.Count == 0) throw new ArgumentException("Perubahan akun kasir belum diisi.");
+        var payload = JsonSerializer.Serialize(changes);
         using var response = await SendAsync(HttpMethod.Patch,
             "api/cashiers/staff/" + Uri.EscapeDataString(cashierId), payload, cancellationToken);
         var json = await ReadJsonAsync(response, cancellationToken);
