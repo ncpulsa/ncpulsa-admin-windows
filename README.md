@@ -56,6 +56,19 @@ Backend kasir saat ini berada di branch pengembangan terpisah:
 **Penting:** endpoint tersebut belum dianggap tersedia di server produksi. Form transaksi tetap nonaktif sampai typecheck, tes unit/integrasi D1, tinjauan migration, dan persetujuan deployment selesai. Jangan mengaktifkan method transaksi hanya berdasarkan keberadaan method di aplikasi desktop.
 
 
+## Komponen cetak struk kasir
+
+Komponen `CashierReceiptWindow` menyediakan pratinjau dan dialog cetak struk dari objek `CashierHistoryRow` (data riwayat penjualan kasir), termasuk ID penjualan, tanggal, status, produk, tujuan, metode pembayaran, nominal, dan SN/referensi provider. Pencetakan ditolak kecuali status penjualan `success`.
+
+Komponen ini **belum dihubungkan ke menu Cetak Struk atau riwayat kasir**, karena endpoint kasir masih berada di branch pengembangan dan belum tersedia di produksi. Jangan mengisi struk kasir dari `TransactionHistoryRow` (transaksi member); kedua jenis data berbeda. Setelah backend kasir diuji dan disetujui, UI dapat membuka pratinjau hanya dari baris penjualan kasir yang berhasil.
+
+Pengujian manual setelah integrasi:
+1. Pilih penjualan kasir berstatus sukses dari riwayat kasir.
+2. Pastikan semua nilai pada pratinjau cocok dengan data server.
+3. Coba status pending/unknown/failed; aplikasi harus menolak pencetakan.
+4. Uji printer thermal 58 mm dan 80 mm, serta printer Windows biasa.
+5. Pastikan cetak ulang tidak membuat transaksi baru atau mengubah saldo.
+
 ## Keamanan autentikasi desktop
 
 Rancangan prasyarat autentikasi native multi-komputer tersedia di [docs/DESKTOP_AUTH_SECURITY.md](docs/DESKTOP_AUTH_SECURITY.md). Header `Origin` pada client saat ini hanya kompatibilitas request, bukan identitas perangkat. Jangan gunakan aplikasi untuk transaksi produksi sampai autentikasi perangkat, pencabutan sesi, dan pengujian selesai.
