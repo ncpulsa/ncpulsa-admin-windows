@@ -55,11 +55,11 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 - [ ] Uji alur shift end-to-end; transaksi harus terikat ke shift aktif.
 - [ ] Uji pembayaran saldo member dengan persetujuan member dari perangkat member.
 - [x] Source endpoint inquiry pascabayar khusus dengan command provider `inq-pasca` ditambahkan di branch pengembangan (belum dideploy).
-- [ ] Simpan snapshot inquiry di server; jangan percaya nominal/nama/SKU yang dikirim desktop.
+- [x] Simpan snapshot inquiry di server; jangan percaya nominal/nama/SKU yang dikirim desktop.
 - [ ] Tampilkan nama pelanggan, nomor pelanggan, periode, tarif/daya, tagihan, admin, total, dan masa berlaku sesuai data provider.
 - [ ] Wajibkan konfirmasi kasir setelah rincian tagihan tampil.
-- [ ] Lengkapi validasi ulang inquiry tepat sebelum pembayaran, lalu uji endpoint pembayaran khusus `pay-pasca` yang sudah ditambahkan dengan idempotency.
-- [ ] Uji perubahan nominal/identitas, inquiry kedaluwarsa, pembayaran ganda, dan retry jaringan.
+- [x] Tambahkan validasi ulang `inq-pasca` sebelum reservasi/debit; semua bidang snapshot harus cocok dan quote dibatalkan bila berubah atau provider tidak pasti. Unit test snapshot ditulis, belum dijalankan. [ ] Uji integrasi `pay-pasca` dan idempotency.
+- [ ] Jalankan unit test dan uji integrasi untuk perubahan nominal/identitas, inquiry kedaluwarsa, pembayaran ganda, dan retry jaringan.
 - [x] Source endpoint cek status pascabayar `status-pasca` menggunakan referensi inquiry yang sama ditambahkan (belum diuji integrasi).
 - [ ] Pastikan status pending/unknown memblokir tutup shift sampai direkonsiliasi.
 - [ ] Cetak struk pascabayar hanya setelah sukses dipastikan.
