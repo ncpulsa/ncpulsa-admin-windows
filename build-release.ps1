@@ -78,4 +78,4 @@ Write-Host "BUILD RELEASE BERHASIL" -ForegroundColor Green
 Write-Host ("EXE : {0}" -f $exe)
 Write-Host ("Size: {0:N2} MB" -f ($file.Length / 1MB))
 Write-Host ("Waktu: {0}" -f $file.LastWriteTime)
-Write-Host "Catatan: jalankan uji demo, login akun uji, hak akses, dan printer sebelum dipakai operasional."
+Write-Host "Catatan: uji login server, hak akses admin/kasir, riwayat, cetak struk, dan printer sebelum dipakai operasional."
