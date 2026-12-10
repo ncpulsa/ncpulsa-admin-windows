@@ -204,7 +204,7 @@ public sealed class NcPulsaApiClient : IDisposable
     {
         var safeOffset = Math.Max(0, offset);
         var safeLimit = Math.Clamp(limit, 1, 100);
-        var query = $"api/cashier/catalog?limit={safeLimit}&offset={safeOffset}";
+        var query = $"api/public/catalog?limit={safeLimit}&offset={safeOffset}";
         if (!string.IsNullOrWhiteSpace(search)) query += "&search=" + Uri.EscapeDataString(search.Trim());
         if (!string.IsNullOrWhiteSpace(category)) query += "&category=" + Uri.EscapeDataString(category.Trim());
         using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
