@@ -155,7 +155,7 @@ public sealed class NcPulsaApiClient : IDisposable
     public async Task<List<CashierProduct>> GetCashierCatalogAsync(
         string? search = null, string? category = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
-        => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items;
+        => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items.ToList();
 
     // Separate postpaid lifecycle: inquiry snapshot, explicit payment, and status recheck.
     // These endpoints exist only on the backend development branch until reviewed/deployed.
@@ -278,7 +278,7 @@ public sealed class NcPulsaApiClient : IDisposable
     public async Task<List<CashierHistoryRow>> GetCashierHistoryAsync(
         string? status = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
-        => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items;
+        => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items.ToList();
 
     public async Task<JsonDocument> GetCurrentCashierShiftAsync(CancellationToken cancellationToken = default)
     {
