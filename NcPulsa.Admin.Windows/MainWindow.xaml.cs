@@ -13,7 +13,6 @@ public partial class MainWindow : Window
 {
     private readonly NcPulsaApiClient _api;
     private readonly AdminSession _session;
-    private readonly bool _isDemo;
     private const int HistoryPageSize = 50;
     private int _historyOffset;
     private bool _isHistoryLoading;
@@ -31,11 +30,10 @@ public partial class MainWindow : Window
     private int _catalogOffset;
     private const int CatalogPageSize = 100;
 
-    public MainWindow(NcPulsaApiClient api, AdminSession session, bool isDemo = false)
+    public MainWindow(NcPulsaApiClient api, AdminSession session)
     {
         _api = api;
         _session = session;
-        _isDemo = isDemo;
         InitializeComponent();
         ApplySession();
 
@@ -57,12 +55,6 @@ public partial class MainWindow : Window
 
     private async Task ShowCashierLandingAsync()
     {
-        if (_isDemo)
-        {
-            ShowCashierLanding();
-            return;
-        }
-
         WindowTitleText.Text = "Memverifikasi akses kasir…";
         SubtitleText.Text = "Memeriksa identitas dan izin langsung ke server NcPulsa.";
         try
@@ -116,27 +108,25 @@ public partial class MainWindow : Window
 
     private void ShowCashierLanding()
     {
-        WindowTitleText.Text = _isDemo ? "DEMO — Beranda Kasir" : "Beranda Kasir";
-        SubtitleText.Text = _isDemo ? "Mode simulasi lokal — tidak terhubung ke server." : "Akun karyawan — akses transaksi loket sesuai izin server.";
+        WindowTitleText.Text = "Beranda Kasir";
+        SubtitleText.Text = "Akun karyawan — akses transaksi loket sesuai izin server.";
         TransactionsTodayText.Text = "—";
         TransactionsTodayHintText.Text = "Ringkasan penjualan kasir menunggu API khusus.";
         RevenueTodayText.Text = "—";
         RevenueTodayHintText.Text = "Data penjualan kasir belum tersedia.";
-        ServiceStatusText.Text = _isDemo ? "MODE DEMO" : "LOGIN OK";
+        ServiceStatusText.Text = "LOGIN OK";
         ServiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(22, 130, 93));
-        ServiceStatusHintText.Text = _isDemo ? "Offline • tidak ada data atau transaksi sungguhan." : "Sesi akun kasir terverifikasi.";
-        HistoryNavButton.Visibility = _isDemo ? Visibility.Collapsed : Visibility.Visible;
+        ServiceStatusHintText.Text = "Sesi akun kasir terverifikasi.";
+        HistoryNavButton.Visibility = Visibility.Visible;
         ReceiptNavButton.Visibility = Visibility.Collapsed;
         DashboardHistoryButton.Visibility = Visibility.Collapsed;
-        IntegrationTitleText.Text = _isDemo ? "Mode Demo aktif — aman untuk uji tampilan" : "Akun kasir berhasil masuk";
-        IntegrationHintText.Text = _isDemo
-            ? "Anda sedang memakai akun simulasi lokal. Tombol dan form dapat dilihat, tetapi katalog, input transaksi, pembayaran, dan proses penjualan tetap nonaktif. Tidak ada koneksi server, pemotongan saldo, atau pesanan provider."
-            : "Modul transaksi kasir masih dalam pengembangan. Belum ada penjualan yang dikirim, saldo member tidak dipotong, dan halaman admin tidak dibuka.";
+        IntegrationTitleText.Text = "Akun kasir berhasil masuk";
+        IntegrationHintText.Text =
+            "Modul transaksi kasir masih menunggu autentikasi perangkat dan backend POS yang telah diuji. Belum ada penjualan yang dikirim, saldo member tidak dipotong, dan provider tidak menerima pesanan.";
     }
 
     private bool CanAccessAdminFeature(string permission)
     {
-        if (_isDemo) return false;
         var isSuperAdmin = string.Equals(_session.Role, "Super Admin", StringComparison.OrdinalIgnoreCase);
         if (IsCashierSession() || (!isSuperAdmin && !_session.Permissions.Contains(permission)))
         {
@@ -267,7 +257,7 @@ public partial class MainWindow : Window
 
     private async Task LoadCashierHistoryAsync(int? requestedOffset = null)
     {
-        if (_isCashierHistoryLoading || _isDemo) return;
+        if (_isCashierHistoryLoading) return;
         _isCashierHistoryLoading = true;
         HistoryPreviousButton.IsEnabled = false;
         HistoryNextButton.IsEnabled = false;
@@ -409,7 +399,7 @@ public partial class MainWindow : Window
 
     private async Task LoadCashierStaffAsync()
     {
-        if (_isDemo || _isStaffLoading) return;
+        if (_isStaffLoading) return;
         _isStaffLoading = true;
         try
         {
@@ -513,7 +503,7 @@ public partial class MainWindow : Window
 
     private async Task LoadCashierActivityAsync()
     {
-        if (_isDemo || _isActivityLoading) return;
+        if (_isActivityLoading) return;
         _isActivityLoading = true;
         try
         {
@@ -560,7 +550,6 @@ public partial class MainWindow : Window
 
     private async Task LoadCashierReportsAsync()
     {
-        if (_isDemo) return;
         ReportTotalText.Text = "Memuat…";
         ReportSuccessText.Text = "Memuat…";
         ReportRevenueText.Text = "Rp —";
@@ -726,7 +715,7 @@ public partial class MainWindow : Window
 
     private async Task LoadCashierSalesAsync(int? offset = null)
     {
-        if (_isCashierSalesLoading || _isDemo) return;
+        if (_isCashierSalesLoading) return;
         _isCashierSalesLoading = true;
         CashierSalesPreviousButton.IsEnabled = false;
         CashierSalesNextButton.IsEnabled = false;
@@ -870,7 +859,7 @@ public partial class MainWindow : Window
 
     private async void OpenCashierForm(string service)
     {
-        if (!_isDemo && (!IsCashierSession() || !_cashierPermissions.Contains("cashier.catalog.read")))
+        if (!IsCashierSession() || !_cashierPermissions.Contains("cashier.catalog.read"))
         {
             MessageBox.Show("Katalog kasir hanya dapat dibuka setelah identitas dan izin kasir diverifikasi oleh server.", "Akses katalog", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
@@ -885,20 +874,16 @@ public partial class MainWindow : Window
         CashierFormPanel.Visibility = Visibility.Visible;
         ProductPicker.IsEnabled = false;
         DestinationInput.IsEnabled = false;
-        CashierShiftPanel.Visibility = !_isDemo && _cashierPermissions.Contains("cashier.shift.manage")
+        CashierShiftPanel.Visibility = _cashierPermissions.Contains("cashier.shift.manage")
             ? Visibility.Visible : Visibility.Collapsed;
-        if (!_isDemo)
-        {
-            await LoadCashierCatalogAsync();
-            if (_cashierPermissions.Contains("cashier.shift.manage"))
-                await LoadCashierShiftAsync();
-        }
-        else CatalogStatusText.Text = "Mode demo: katalog server tidak dimuat.";
+        await LoadCashierCatalogAsync();
+        if (_cashierPermissions.Contains("cashier.shift.manage"))
+            await LoadCashierShiftAsync();
     }
 
     private async Task LoadCashierShiftAsync()
     {
-        if (_isDemo || _isShiftLoading || !_cashierPermissions.Contains("cashier.shift.manage")) return;
+        if (_isShiftLoading || !_cashierPermissions.Contains("cashier.shift.manage")) return;
         _isShiftLoading = true;
         OpenCashierShiftButton.IsEnabled = false;
         CloseCashierShiftButton.IsEnabled = false;
@@ -942,7 +927,7 @@ public partial class MainWindow : Window
 
     private async void OpenCashierShift_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDemo || !_cashierPermissions.Contains("cashier.shift.manage")) return;
+        if (!_cashierPermissions.Contains("cashier.shift.manage")) return;
         if (!long.TryParse(CashierOpeningCashInput.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var openingCash) || openingCash < 0)
         {
             MessageBox.Show("Masukkan modal awal berupa angka rupiah bulat tanpa tanda pemisah.", "Buka Shift", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -964,7 +949,7 @@ public partial class MainWindow : Window
 
     private async void CloseCashierShift_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDemo || string.IsNullOrWhiteSpace(_currentCashierShiftId)) return;
+        if (string.IsNullOrWhiteSpace(_currentCashierShiftId)) return;
         if (!long.TryParse(CashierClosingCashInput.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var closingCash) || closingCash < 0)
         {
             MessageBox.Show("Masukkan uang tunai hasil hitung berupa angka rupiah bulat tanpa tanda pemisah.", "Tutup Shift", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -996,7 +981,7 @@ public partial class MainWindow : Window
 
     private async void CashierShiftHistory_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDemo || !_cashierPermissions.Contains("cashier.shift.manage")) return;
+        if (!_cashierPermissions.Contains("cashier.shift.manage")) return;
         try
         {
             using var result = await _api.GetCashierShiftHistoryAsync(30);
@@ -1024,7 +1009,7 @@ public partial class MainWindow : Window
 
     private async Task LoadCashierCatalogAsync(int? requestedOffset = null)
     {
-        if (_isDemo || _isCatalogLoading || !_cashierPermissions.Contains("cashier.catalog.read")) return;
+        if (_isCatalogLoading || !_cashierPermissions.Contains("cashier.catalog.read")) return;
         _isCatalogLoading = true;
         CatalogSearchButton.IsEnabled = false;
         CatalogStatusText.Text = "Memuat katalog produk dari server…";
@@ -1063,7 +1048,7 @@ public partial class MainWindow : Window
 
     private async void CatalogCategory_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (IsLoaded && !_isCatalogLoading && !_isDemo && _cashierPermissions.Contains("cashier.catalog.read"))
+        if (IsLoaded && !_isCatalogLoading && _cashierPermissions.Contains("cashier.catalog.read"))
             await LoadCashierCatalogAsync(0);
     }
 
@@ -1148,13 +1133,6 @@ public partial class MainWindow : Window
     private async void Logout_Click(object sender, RoutedEventArgs e)
     {
         _cashierPermissions.Clear();
-        if (_isDemo)
-        {
-            _api.Dispose();
-            new LoginWindow().Show();
-            Close();
-            return;
-        }
         try
         {
             await _api.LogoutAsync();
