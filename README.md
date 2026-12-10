@@ -144,3 +144,8 @@ Alur pascabayar dipisahkan dari prabayar. Backend branch `feature/cashier-backen
 - `POST /api/cashier/postpaid/sales/:id/recheck` memakai referensi inquiry yang sama dengan command `status-pasca`; tidak membuat pembayaran kedua.
 
 Windows source memiliki panel rincian pascabayar terpisah serta method API client untuk inquiry, bayar, dan cek status. Tombol inquiry dan bayar masih dinonaktifkan karena autentikasi perangkat desktop belum selesai, endpoint belum diuji staging, dan backend belum dideploy. Validasi ulang inquiry tepat sebelum pembayaran kini ditambahkan di backend branch pengembangan: command `inq-pasca` dijalankan ulang dengan referensi sama dan seluruh snapshot pelanggan/periode/tarif/tagihan/admin/total/biaya provider harus cocok; jika tidak, quote dibatalkan dan pembayaran tidak dikirim. Unit test pencocokan snapshot sudah ditulis tetapi belum dijalankan. Halaman detail/history pascabayar, autentikasi desktop, tes integrasi/concurrency/refund/shift, serta build WPF masih menjadi pekerjaan wajib. Migration belum diterapkan; Worker produksi, D1, panel web, dan APK tidak diubah.
+
+
+## Audit kelengkapan fitur
+
+Matriks fitur yang sudah ada, yang masih terkunci, dan prasyarat produksi tersedia di [docs/FEATURE_AUDIT.md](docs/FEATURE_AUDIT.md). Build Windows .NET 10 x64 juga divalidasi melalui GitHub Actions pada Pull Request dan push ke `main`.
