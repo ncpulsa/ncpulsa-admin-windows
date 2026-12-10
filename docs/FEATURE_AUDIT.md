@@ -81,3 +81,14 @@ Ditambahkan menu desktop berikut pada branch pengembangan:
 - Kelola provider sengaja read-only pada desktop. Mengganti API key, webhook secret, atau mengaktifkan mode produksi tidak dilakukan dari aplikasi ini.
 - Data member/produk ditampilkan maksimal 100 baris per pemuatan. Pencarian server-side tersedia untuk saldo; endpoint daftar member/produk saat ini belum menyediakan parameter pencarian.
 - Tidak ada perubahan backend, panel web, APK, Worker, D1, kredensial, migrasi, atau transaksi provider dalam pembaruan Windows ini.
+
+
+## Konfirmasi deposit member APK
+
+- Menu Windows **Konfirmasi Deposit** hanya muncul untuk akun dengan permission `deposits.manage` (Super Admin mengikuti otorisasi server).
+- Daftar permintaan pending menampilkan ID, username/nama/telepon member, nominal, metode, kode referensi, indikator bukti transfer, waktu dibuat, dan kedaluwarsa.
+- Tombol **Konfirmasi deposit** meminta verifikasi admin sebelum memanggil endpoint keputusan. Server yang melakukan approval, menambah saldo, menulis wallet ledger, dan mengirim notifikasi ke member.
+- Tombol **Tolak deposit** mewajibkan alasan penolakan dan meminta konfirmasi kedua. Saldo tidak bertambah.
+- Permintaan yang sudah diproses atau kedaluwarsa tidak boleh disetujui; aturan tersebut ditegakkan oleh endpoint keputusan server.
+- API daftar `GET /api/deposits` belum ada pada source backend `main` yang diperiksa. Penambahannya diajukan terpisah melalui [backend PR #198](https://github.com/Ro0TN3T/ncpulsa-admin-panel/pull/198). Menu Windows baru dapat memuat data setelah PR backend ditinjau, digabung, dan Worker produksi diperbarui.
+- Tidak ada perubahan pada APK, panel web, Worker aktif, D1, atau saldo member produksi dari pekerjaan ini.
