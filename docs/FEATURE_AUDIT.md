@@ -70,7 +70,7 @@ Ditambahkan menu desktop berikut pada branch pengembangan:
 |---|---|---|
 | Kelola Member | `GET /api/users` | Edit nama, email, telepon, level, dan status melalui `PATCH /api/users/:id` |
 | Saldo | `GET /api/wallets` | Kredit/debit saldo dengan nominal dan alasan wajib melalui `POST /api/wallet/adjust`; saldo diproses atomik oleh server |
-| Produk | `GET /api/products` | Edit nama, brand, modal, harga jual, status, dan mode harga melalui `PATCH /api/products/:id` |
+| Produk | `GET /api/products` | Tambah produk melalui `POST /api/products`; edit nama, brand, modal, harga jual, status, dan mode harga melalui `PATCH /api/products/:id` |
 | Harga | `GET /api/pricing/rules` | Tambah/ganti aturan default, level, produk, kategori, atau brand melalui `POST /api/pricing/rules` |
 | Provider | `GET /api/provider/digiflazz/status`, `control`, `credentials`, dan `/api/provider/catalog/credentials` | Pantau status koneksi, sakelar produksi, dan status kredensial tanpa menampilkan secret atau mengubah sakelar produksi |
 
