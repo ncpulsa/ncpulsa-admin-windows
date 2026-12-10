@@ -151,19 +151,21 @@ public partial class MainWindow : Window
         var canViewCashierReports = !IsCashierSession() && HasPermission("cashier.reports.all");
         var canViewMembers = !IsCashierSession() && HasPermission("users.manage");
         var canViewWallet = !IsCashierSession() && HasPermission("wallet.manage");
+        var canViewDeposits = !IsCashierSession() && HasPermission("deposits.manage");
         var canViewProducts = !IsCashierSession() && HasPermission("products.manage");
         var canViewProvider = !IsCashierSession() && HasPermission("provider.manage");
         StaffNavButton.Visibility = canViewStaff ? Visibility.Visible : Visibility.Collapsed;
         ActivityNavButton.Visibility = canViewActivity ? Visibility.Visible : Visibility.Collapsed;
         MembersNavButton.Visibility = canViewMembers ? Visibility.Visible : Visibility.Collapsed;
         WalletNavButton.Visibility = canViewWallet ? Visibility.Visible : Visibility.Collapsed;
+        DepositsNavButton.Visibility = canViewDeposits ? Visibility.Visible : Visibility.Collapsed;
         ProductsNavButton.Visibility = canViewProducts ? Visibility.Visible : Visibility.Collapsed;
         PricingNavButton.Visibility = canViewProducts ? Visibility.Visible : Visibility.Collapsed;
         ProviderNavButton.Visibility = canViewProvider ? Visibility.Visible : Visibility.Collapsed;
         CashierSalesNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
         CashierReportsNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
         ReceiptNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
-        var canViewAdmin = canViewStaff || canViewActivity || canViewCashierReports || canViewMembers || canViewWallet || canViewProducts || canViewProvider;
+        var canViewAdmin = canViewStaff || canViewActivity || canViewCashierReports || canViewMembers || canViewWallet || canViewDeposits || canViewProducts || canViewProvider;
         AdminNavigation.Visibility = canViewAdmin ? Visibility.Visible : Visibility.Collapsed;
         AdminSectionTitle.Visibility = AdminNavigation.Visibility;
         WindowTitleText.Text = isSuperAdmin ? "Dashboard Admin" : "Dashboard";
@@ -183,6 +185,11 @@ public partial class MainWindow : Window
     private void WalletNav_Click(object sender, RoutedEventArgs e)
     {
         if (CanAccessAdminFeature("wallet.manage")) new AdminManagementWindow(_api, _session, "Saldo") { Owner = this }.ShowDialog();
+    }
+
+    private void DepositsNav_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanAccessAdminFeature("deposits.manage")) new AdminManagementWindow(_api, _session, "Konfirmasi Deposit") { Owner = this }.ShowDialog();
     }
 
     private void ProductsNav_Click(object sender, RoutedEventArgs e)
