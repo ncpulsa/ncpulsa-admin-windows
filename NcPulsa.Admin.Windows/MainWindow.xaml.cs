@@ -149,12 +149,21 @@ public partial class MainWindow : Window
         var canViewStaff = !IsCashierSession() && HasPermission("cashiers.manage");
         var canViewActivity = !IsCashierSession() && HasPermission("cashier.audit.read");
         var canViewCashierReports = !IsCashierSession() && HasPermission("cashier.reports.all");
+        var canViewMembers = !IsCashierSession() && HasPermission("users.manage");
+        var canViewWallet = !IsCashierSession() && HasPermission("wallet.manage");
+        var canViewProducts = !IsCashierSession() && HasPermission("products.manage");
+        var canViewProvider = !IsCashierSession() && HasPermission("provider.manage");
         StaffNavButton.Visibility = canViewStaff ? Visibility.Visible : Visibility.Collapsed;
         ActivityNavButton.Visibility = canViewActivity ? Visibility.Visible : Visibility.Collapsed;
+        MembersNavButton.Visibility = canViewMembers ? Visibility.Visible : Visibility.Collapsed;
+        WalletNavButton.Visibility = canViewWallet ? Visibility.Visible : Visibility.Collapsed;
+        ProductsNavButton.Visibility = canViewProducts ? Visibility.Visible : Visibility.Collapsed;
+        PricingNavButton.Visibility = canViewProducts ? Visibility.Visible : Visibility.Collapsed;
+        ProviderNavButton.Visibility = canViewProvider ? Visibility.Visible : Visibility.Collapsed;
         CashierSalesNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
         CashierReportsNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
         ReceiptNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
-        var canViewAdmin = canViewStaff || canViewActivity || canViewCashierReports;
+        var canViewAdmin = canViewStaff || canViewActivity || canViewCashierReports || canViewMembers || canViewWallet || canViewProducts || canViewProvider;
         AdminNavigation.Visibility = canViewAdmin ? Visibility.Visible : Visibility.Collapsed;
         AdminSectionTitle.Visibility = AdminNavigation.Visibility;
         WindowTitleText.Text = isSuperAdmin ? "Dashboard Admin" : "Dashboard";
@@ -164,6 +173,31 @@ public partial class MainWindow : Window
         IntegrationTitleText.Text = "Koneksi aman ke server pusat";
         IntegrationHintText.Text =
             "Login admin telah diverifikasi oleh server NcPulsa. API kasir sudah disiapkan pada branch pengembangan, tetapi belum diaktifkan di server produksi. Form transaksi tetap terkunci sampai backend diuji, migration ditinjau, dan deployment disetujui. Panel web, APK, Worker, dan database produksi tidak diubah.";
+    }
+
+    private void MembersNav_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanAccessAdminFeature("users.manage")) new AdminManagementWindow(_api, _session, "Kelola Member") { Owner = this }.ShowDialog();
+    }
+
+    private void WalletNav_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanAccessAdminFeature("wallet.manage")) new AdminManagementWindow(_api, _session, "Saldo") { Owner = this }.ShowDialog();
+    }
+
+    private void ProductsNav_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanAccessAdminFeature("products.manage")) new AdminManagementWindow(_api, _session, "Produk") { Owner = this }.ShowDialog();
+    }
+
+    private void PricingNav_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanAccessAdminFeature("products.manage")) new AdminManagementWindow(_api, _session, "Harga") { Owner = this }.ShowDialog();
+    }
+
+    private void ProviderNav_Click(object sender, RoutedEventArgs e)
+    {
+        if (CanAccessAdminFeature("provider.manage")) new AdminManagementWindow(_api, _session, "Provider") { Owner = this }.ShowDialog();
     }
 
     private async Task LoadDashboardAsync()
