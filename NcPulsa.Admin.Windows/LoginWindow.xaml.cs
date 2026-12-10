@@ -5,7 +5,39 @@ namespace NcPulsa.Admin.Windows;
 
 public partial class LoginWindow : Window
 {
-    public LoginWindow() => InitializeComponent();
+    private NcPulsaApiClient? _api = new();
+
+    public LoginWindow()
+    {
+        InitializeComponent();
+        Loaded += RestoreSession_OnLoaded;
+        Closed += (_, _) => _api?.Dispose();
+    }
+
+    private async void RestoreSession_OnLoaded(object sender, RoutedEventArgs e)
+    {
+        LoginButton.IsEnabled = false;
+        LoginButton.Content = "Memeriksa sesi...";
+        try
+        {
+            var session = await _api!.TryRestoreSessionAsync();
+            if (session is not null)
+                OpenMainWindow(session);
+        }
+        catch
+        {
+            // An expired/revoked session is discarded by the API client.
+            // Keep the login form available so the user can sign in again.
+        }
+        finally
+        {
+            if (_api is not null)
+            {
+                LoginButton.IsEnabled = true;
+                LoginButton.Content = "Masuk";
+            }
+        }
+    }
 
     private async void Login_Click(object sender, RoutedEventArgs e)
     {
@@ -19,26 +51,33 @@ public partial class LoginWindow : Window
 
         LoginButton.IsEnabled = false;
         LoginButton.Content = "Menghubungkan...";
-        NcPulsaApiClient? api = new();
         try
         {
-            var session = await api.LoginAsync(username, password);
-            var window = new MainWindow(api, session);
-            api = null; // MainWindow now owns the authenticated client and its in-memory cookie.
-            window.Show();
-            Close();
+            var session = await _api!.LoginAsync(username, password);
+            OpenMainWindow(session);
         }
         catch (Exception ex)
         {
-            api?.Dispose();
             PasswordBox.Clear();
             MessageBox.Show(ex.Message, "Login NcPulsa gagal", MessageBoxButton.OK, MessageBoxImage.Error);
             PasswordBox.Focus();
         }
         finally
         {
-            LoginButton.IsEnabled = true;
-            LoginButton.Content = "Masuk";
+            if (_api is not null)
+            {
+                LoginButton.IsEnabled = true;
+                LoginButton.Content = "Masuk";
+            }
         }
+    }
+
+    private void OpenMainWindow(AdminSession session)
+    {
+        var api = _api ?? throw new InvalidOperationException("Koneksi login sudah ditutup.");
+        _api = null; // MainWindow now owns the authenticated client.
+        var window = new MainWindow(api, session);
+        window.Show();
+        Close();
     }
 }
