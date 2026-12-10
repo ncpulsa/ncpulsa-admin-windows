@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Security.Cryptography;
 
 namespace NcPulsa.Admin.Windows.Services;
 
@@ -26,10 +27,12 @@ public sealed class NcPulsaApiClient : IDisposable
     private const string CompatibilityOrigin = "https://ncpulsa-admin-panel.pages.dev";
 
     private readonly HttpClient _http;
+    private readonly CookieContainer _cookies = new();
 
     public NcPulsaApiClient()
     {
-        var cookies = new CookieContainer();
+        RestoreSavedCookies();
+        var cookies = _cookies;
         var handler = new HttpClientHandler
         {
             CookieContainer = cookies,
@@ -76,7 +79,77 @@ public sealed class NcPulsaApiClient : IDisposable
                     .ToArray()
                 : Array.Empty<string>();
 
-        return new AdminSession(id, accountName, displayName, role, permissions);
+        var session = new AdminSession(id, accountName, displayName, role, permissions);
+        SaveCookies();
+        return session;
+    }
+
+    /// <summary>Revalidates the locally protected server cookie before reusing a saved login.</summary>
+    public async Task<AdminSession?> TryRestoreSessionAsync(CancellationToken cancellationToken = default)
+    {
+        if (_cookies.GetCookies(new Uri(ApiBaseUrl)).Count == 0)
+            return null;
+
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, "api/auth/me", null, cancellationToken);
+            using var json = await ReadJsonAsync(response, cancellationToken);
+            EnsureSuccess(response, json);
+            if (!json.RootElement.TryGetProperty("admin", out var admin) || admin.ValueKind != JsonValueKind.Object)
+                throw new InvalidOperationException("Sesi tersimpan tidak memiliki identitas admin yang valid.");
+
+            var id = GetString(admin, "id").Trim();
+            var username = GetString(admin, "username").Trim();
+            var displayName = GetString(admin, "display_name").Trim();
+            var role = GetString(admin, "role").Trim();
+            if (id.Length == 0 || username.Length == 0 || role.Length == 0)
+                throw new InvalidOperationException("Identitas sesi tersimpan tidak lengkap.");
+
+            var permissions = admin.TryGetProperty("permissions", out var permissionArray)
+                && permissionArray.ValueKind == JsonValueKind.Array
+                    ? permissionArray.EnumerateArray()
+                        .Where(x => x.ValueKind == JsonValueKind.String)
+                        .Select(x => x.GetString()?.Trim() ?? "")
+                        .Where(x => x.Length > 0)
+                        .Distinct(StringComparer.Ordinal)
+                        .ToArray()
+                    : Array.Empty<string>();
+            return new AdminSession(id, username, displayName, role, permissions);
+        }
+        catch
+        {
+            ClearSavedSession();
+            throw;
+        }
+    }
+
+    public void ClearSavedSession()
+    {
+        try { SessionCookieStore.Delete(); } catch { }
+        foreach (Cookie cookie in _cookies.GetCookies(new Uri(ApiBaseUrl)))
+        {
+            cookie.Expired = true;
+            cookie.Expires = DateTime.UtcNow.AddDays(-1);
+        }
+    }
+
+    private void RestoreSavedCookies()
+    {
+        try
+        {
+            foreach (var cookie in SessionCookieStore.Load())
+                _cookies.Add(new Uri(ApiBaseUrl), cookie);
+        }
+        catch
+        {
+            SessionCookieStore.Delete();
+        }
+    }
+
+    private void SaveCookies()
+    {
+        var cookies = _cookies.GetCookies(new Uri(ApiBaseUrl)).Cast<Cookie>().ToArray();
+        SessionCookieStore.Save(cookies);
     }
 
     public async Task<JsonDocument> GetDashboardAsync(CancellationToken cancellationToken = default)
