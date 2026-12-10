@@ -98,7 +98,10 @@ public sealed class AdminManagementWindow : Window
         else if (_module == "Saldo")
             _actions.Children.Add(MakeButton("Tambah / kurangi saldo", AdjustWalletAsync));
         else if (_module == "Produk")
+        {
+            _actions.Children.Add(MakeButton("Tambah produk", CreateProductAsync));
             _actions.Children.Add(MakeButton("Ubah produk / harga", EditProductAsync));
+        }
         else if (_module == "Harga")
             _actions.Children.Add(MakeButton("Tambah / ganti aturan harga", SavePricingRuleAsync));
         else if (_module == "Provider")
@@ -250,6 +253,31 @@ public sealed class AdminManagementWindow : Window
         }
         await RunActionAsync(async () => await _api.SendAdminJsonAsync(HttpMethod.Post, "api/wallet/adjust",
             new { user_id = Get(row, "id"), amount, direction = values["direction"], reason = values["reason"] }));
+    }
+
+    private async Task CreateProductAsync()
+    {
+        var values = Prompt("Tambah produk", new[]
+        {
+            ("provider_sku", "SKU Provider (boleh kosong)", ""),
+            ("name", "Nama produk", ""),
+            ("category_id", "ID kategori (wajib)", ""),
+            ("brand", "Brand", ""),
+            ("cost_price", "Harga modal", "0"),
+            ("selling_price", "Harga jual", "1000"),
+            ("product_type", "Jenis (prepaid/postpaid)", "prepaid"),
+            ("pricing_mode", "Mode harga (automatic/manual)", "automatic"),
+            ("status", "Status (active/inactive)", "active")
+        });
+        if (values is null) return;
+        if (!long.TryParse(values["cost_price"], NumberStyles.None, CultureInfo.InvariantCulture, out var cost) ||
+            !long.TryParse(values["selling_price"], NumberStyles.None, CultureInfo.InvariantCulture, out var selling))
+        {
+            MessageBox.Show(this, "Harga modal dan jual harus bilangan bulat.", "Produk", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        await RunActionAsync(async () => await _api.SendAdminJsonAsync(HttpMethod.Post, "api/products",
+            new { provider_sku = values["provider_sku"], name = values["name"], category_id = values["category_id"], brand = values["brand"], cost_price = cost, selling_price = selling, product_type = values["product_type"], pricing_mode = values["pricing_mode"], status = values["status"] }));
     }
 
     private async Task EditProductAsync()
