@@ -469,6 +469,30 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+    // Admin management modules use the same authenticated cookie session.
+    // The Worker remains the authority for permission checks and validation.
+    public async Task<JsonDocument> GetAdminJsonAsync(string path, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith('/') || path.Contains("..") || path.Contains("://"))
+            throw new ArgumentException("Path API admin tidak valid.", nameof(path));
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<JsonDocument> SendAdminJsonAsync(HttpMethod method, string path, object payload, CancellationToken cancellationToken = default)
+    {
+        if (method != HttpMethod.Post && method != HttpMethod.Patch && method != HttpMethod.Put)
+            throw new ArgumentException("Metode perubahan API tidak diizinkan.", nameof(method));
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith('/') || path.Contains("..") || path.Contains("://"))
+            throw new ArgumentException("Path API admin tidak valid.", nameof(path));
+        using var response = await SendAsync(method, path, JsonSerializer.Serialize(payload), cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     private static string ReadText(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : "";
 
