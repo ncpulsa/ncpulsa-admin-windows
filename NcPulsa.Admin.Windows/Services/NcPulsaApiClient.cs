@@ -528,7 +528,9 @@ public sealed record TransactionHistoryRow(string CreatedAt, string Username, st
 }
 
 
-public sealed record CashierCategory(string Slug, string Name);\n\npublic sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
+public sealed record CashierCategory(string Slug, string Name);
+
+public sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
 {
     public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
     public string DisplayLabel => $"{Name} — {(SellingPrice > 0 ? SellingPriceDisplay : "Harga belum valid")}" + (string.IsNullOrWhiteSpace(Brand) ? "" : $" • {Brand}") + (string.IsNullOrWhiteSpace(ProductType) ? "" : $" • {ProductType}") + (string.IsNullOrWhiteSpace(CategoryName) ? "" : $" • {CategoryName}");
