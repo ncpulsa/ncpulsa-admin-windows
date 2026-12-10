@@ -647,7 +647,7 @@ public partial class MainWindow : Window
         }
 
         var dialog = new PrintDialog();
-        if (dialog.ShowDialog(this) != true) return;
+        if (dialog.ShowDialog() != true) return;
 
         try
         {
@@ -806,7 +806,7 @@ public partial class MainWindow : Window
                 AddExtension = true,
                 OverwritePrompt = true
             };
-            if (dialog.ShowDialog(this) != true) return;
+            if (dialog.ShowDialog() != true) return;
 
             var csv = new StringBuilder();
             csv.AppendLine("ID Penjualan,Tanggal,ID Kasir,Nama Kasir,Username,Produk,Tujuan,Metode Pembayaran,Harga Jual,Laba,Status,SN Provider,Referensi Provider");
