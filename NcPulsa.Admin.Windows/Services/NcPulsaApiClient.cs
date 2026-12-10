@@ -481,6 +481,23 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+    public async Task<(byte[] Content, string ContentType)> GetDepositProofAsync(string depositId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(depositId))
+            throw new ArgumentException("ID deposit wajib diisi.", nameof(depositId));
+        var path = "api/deposits/" + Uri.EscapeDataString(depositId) + "/proof";
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            using var error = await ReadJsonAsync(response, cancellationToken);
+            EnsureSuccess(response, error);
+        }
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        if (contentType is not ("image/jpeg" or "image/png" or "application/pdf"))
+            throw new InvalidOperationException("Format bukti deposit tidak didukung.");
+        return (await response.Content.ReadAsByteArrayAsync(cancellationToken), contentType);
+    }
+
     public async Task<JsonDocument> SendAdminJsonAsync(HttpMethod method, string path, object payload, CancellationToken cancellationToken = default)
     {
         if (method != HttpMethod.Post && method != HttpMethod.Patch && method != HttpMethod.Put)
