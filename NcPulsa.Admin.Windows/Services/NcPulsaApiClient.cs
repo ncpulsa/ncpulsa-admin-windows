@@ -597,6 +597,7 @@ public sealed class NcPulsaApiClient : IDisposable
         using var response = await SendAsync(HttpMethod.Post, "api/auth/logout", "{}", cancellationToken);
         using var json = await ReadJsonAsync(response, cancellationToken);
         EnsureSuccess(response, json);
+        ClearSavedSession();
     }
 
     private async Task<HttpResponseMessage> SendAsync(
