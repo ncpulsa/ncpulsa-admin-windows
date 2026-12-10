@@ -1,14 +1,16 @@
-# Uji Coba NcPulsa Admin Windows
+# Build dan Uji Login NcPulsa Admin Windows
 
-## Mode Demo lokal
+## Perilaku aplikasi
+
+Aplikasi langsung menampilkan layar login server NcPulsa. Tidak ada Mode Demo, akun simulasi, atau sesi lokal. Gunakan akun admin/kasir yang memang terdaftar di server. Koneksi internet diperlukan.
 
 1. Jalankan aplikasi.
-2. Pada layar masuk, pilih **Buka Mode Demo (Tanpa Server)**.
-3. Jelajahi beranda kasir dan menu Transaksi Baru.
-4. Pilih Tunai atau Saldo Member untuk memeriksa pergantian panel pembayaran.
-5. Gunakan tombol Keluar untuk kembali ke layar masuk.
+2. Masukkan username/email dan password akun yang terdaftar.
+3. Tekan **Masuk ke Server**.
+4. Pastikan akun yang berhasil masuk hanya melihat menu sesuai permission yang dikirim server.
+5. Uji logout/tutup aplikasi dan pastikan sesi lokal tidak ditinggalkan di disk.
 
-Mode Demo menggunakan sesi simulasi lokal. Mode ini tidak mengirim HTTP request, tidak login ke akun produksi, tidak membaca data member/produk, tidak memotong saldo, dan tidak mengirim transaksi provider. Kontrol transaksi yang memerlukan backend tetap nonaktif.
+Jika login gagal, periksa pesan dari server dan koneksi internet. Jangan membuat akun palsu atau menganggap tampilan halaman sebagai bukti bahwa endpoint POS sudah tersedia.
 
 ## Build EXE di Windows 10/11
 
@@ -32,9 +34,10 @@ artifacts\win-x64\NcPulsa.Admin.Windows.exe
 
 Build memakai self-contained single-file untuk Windows x64, sehingga komputer uji tidak perlu memasang .NET Runtime terpisah. Build harus dilakukan pada Windows; repository ini tidak memakai GitHub Actions.
 
-## Batas uji coba
+## Batas penggunaan produksi
 
-- Mode Demo hanya menguji tampilan dan navigasi, bukan transaksi nyata.
-- Login server adalah jalur terpisah dan tetap memakai API yang ada. Jangan gunakan untuk uji transaksi kasir.
-- Endpoint transaksi kasir belum siap untuk penggunaan operasional.
-- Jangan jalankan migrasi database atau deploy Worker dari repository backend selama uji tampilan ini.
+- Penghapusan Mode Demo hanya menghilangkan jalur simulasi lokal; bukan implementasi autentikasi perangkat.
+- Client masih menggunakan sesi cookie dan header Origin kompatibilitas. Header Origin bukan identitas perangkat.
+- Endpoint POS kasir, migrasi, device authorization, dan pencabutan perangkat belum dinyatakan siap produksi.
+- Form transaksi kasir tetap terkunci sampai backend, keamanan, staging, dan pengujian disetujui.
+- Jangan menjalankan migrasi database atau deploy Worker dari repository backend sebagai bagian build desktop ini.
