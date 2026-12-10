@@ -87,6 +87,7 @@ Ditambahkan menu desktop berikut pada branch pengembangan:
 
 - Menu Windows **Konfirmasi Deposit** hanya muncul untuk akun dengan permission `deposits.manage` (Super Admin mengikuti otorisasi server).
 - Daftar permintaan pending menampilkan ID, username/nama/telepon member, nominal, metode, kode referensi, indikator bukti transfer, waktu dibuat, dan kedaluwarsa.
+- Tombol **Lihat bukti transfer** mengambil bukti JPG/PNG/PDF melalui endpoint privat yang dilindungi permission dan membukanya dengan aplikasi Windows terkait.
 - Tombol **Konfirmasi deposit** meminta verifikasi admin sebelum memanggil endpoint keputusan. Server yang melakukan approval, menambah saldo, menulis wallet ledger, dan mengirim notifikasi ke member.
 - Tombol **Tolak deposit** mewajibkan alasan penolakan dan meminta konfirmasi kedua. Saldo tidak bertambah.
 - Permintaan yang sudah diproses atau kedaluwarsa tidak boleh disetujui; aturan tersebut ditegakkan oleh endpoint keputusan server.
