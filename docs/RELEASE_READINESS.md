@@ -26,6 +26,7 @@ Mode Demo lokal sudah dihapus dari layar login dan jalur internal jendela utama.
 ### A. Build desktop
 - [ ] Pastikan source tidak menyediakan jalur Mode Demo, akun simulasi, atau sesi lokal.
 - [ ] Jalankan `Set-ExecutionPolicy -Scope Process Bypass -Force` bila PowerShell memblokir script.
+- [ ] Pastikan workflow GitHub Actions **Windows Desktop Build** sukses.
 - [ ] Jalankan `./build-release.ps1` pada Windows dengan .NET 10 SDK.
 - [ ] Pastikan proses restore dan publish selesai tanpa error.
 - [ ] Jalankan EXE pada Windows 10/11 x64.
@@ -35,6 +36,7 @@ Mode Demo lokal sudah dihapus dari layar login dan jalur internal jendela utama.
 - [ ] Uji ekspor CSV pada Excel/LibreOffice, termasuk teks berawalan formula dan karakter khusus.
 - [ ] Uji ekspor saat data berubah bersamaan.
 - [ ] Uji cetak laporan ke Microsoft Print to PDF dan printer fisik.
+- [ ] Uji cetak ulang struk dari riwayat kasir dan daftar penjualan admin; hanya status sukses yang boleh dicetak.
 
 ### B. Autentikasi dan otorisasi
 - [ ] Implementasikan autentikasi desktop/perangkat yang diverifikasi server, tanpa shared secret permanen di EXE.
