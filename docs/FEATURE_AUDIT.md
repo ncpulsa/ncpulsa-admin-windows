@@ -60,3 +60,24 @@ Cakupan: source pada branch `remove-demo-login-live-auth-only`, bukan uji runtim
 ## Dampak sistem lain
 
 Perubahan audit ini hanya menyentuh repository Windows. Tidak ada perubahan pada panel web, APK Android, Cloudflare Worker, D1, kredensial Digiflazz, atau transaksi produksi.
+
+
+## Pembaruan 10 Desember 2026 — modul administrasi Windows
+
+Ditambahkan menu desktop berikut pada branch pengembangan:
+
+| Modul | Data/API yang dipakai | Aksi |
+|---|---|---|
+| Kelola Member | `GET /api/users` | Edit nama, email, telepon, level, dan status melalui `PATCH /api/users/:id` |
+| Saldo | `GET /api/wallets` | Kredit/debit saldo dengan nominal dan alasan wajib melalui `POST /api/wallet/adjust`; saldo diproses atomik oleh server |
+| Produk | `GET /api/products` | Edit nama, brand, modal, harga jual, status, dan mode harga melalui `PATCH /api/products/:id` |
+| Harga | `GET /api/pricing/rules` | Tambah/ganti aturan default, level, produk, kategori, atau brand melalui `POST /api/pricing/rules` |
+| Provider | `GET /api/provider/digiflazz/status`, `control`, `credentials`, dan `/api/provider/catalog/credentials` | Pantau status koneksi, sakelar produksi, dan status kredensial tanpa menampilkan secret atau mengubah sakelar produksi |
+
+### Batasan yang harus dipahami
+- Modul memakai endpoint admin yang sudah ada pada source backend saat audit; build Windows membuktikan kompilasi, bukan membuktikan seluruh endpoint aktif pada Worker produksi.
+- Menu dan endpoint tetap tunduk pada permission server: `users.manage`, `wallet.manage`, `products.manage`, dan `provider.manage`. Super Admin mengikuti otorisasi server.
+- Riwayat ledger saldo belum memiliki endpoint baca khusus yang terverifikasi pada source yang diperiksa; halaman saldo menampilkan saldo saat ini dan melakukan penyesuaian beralasan, bukan mengarang riwayat.
+- Kelola provider sengaja read-only pada desktop. Mengganti API key, webhook secret, atau mengaktifkan mode produksi tidak dilakukan dari aplikasi ini.
+- Data member/produk ditampilkan maksimal 100 baris per pemuatan. Pencarian server-side tersedia untuk saldo; endpoint daftar member/produk saat ini belum menyediakan parameter pencarian.
+- Tidak ada perubahan backend, panel web, APK, Worker, D1, kredensial, migrasi, atau transaksi provider dalam pembaruan Windows ini.
