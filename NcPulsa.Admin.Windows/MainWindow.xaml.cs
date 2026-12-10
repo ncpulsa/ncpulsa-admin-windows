@@ -151,6 +151,7 @@ public partial class MainWindow : Window
         ActivityNavButton.Visibility = canViewActivity ? Visibility.Visible : Visibility.Collapsed;
         CashierSalesNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
         CashierReportsNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
+        ReceiptNavButton.Visibility = canViewCashierReports ? Visibility.Visible : Visibility.Collapsed;
         var canViewAdmin = canViewStaff || canViewActivity || canViewCashierReports;
         AdminNavigation.Visibility = canViewAdmin ? Visibility.Visible : Visibility.Collapsed;
         AdminSectionTitle.Visibility = AdminNavigation.Visibility;
@@ -382,10 +383,13 @@ public partial class MainWindow : Window
         else await LoadHistoryAsync(_historyOffset + HistoryPageSize);
     }
 
-    private void ReceiptNav_Click(object sender, RoutedEventArgs e)
+    private async void ReceiptNav_Click(object sender, RoutedEventArgs e)
     {
-        ShowSection("Cetak Struk", "Cetak ulang bukti transaksi loket",
-            "Cetak struk belum diaktifkan", "Fitur cetak akan mengambil data transaksi yang sudah tersimpan di server. Tidak ada struk palsu atau transaksi contoh yang dicetak.");
+        if (!CanAccessAdminFeature("cashier.reports.all")) return;
+        ShowSection("Cetak Struk Kasir", "Pilih penjualan sukses untuk mencetak ulang bukti transaksi",
+            "Struk dari data server", "Pilih transaksi berstatus sukses pada daftar. Transaksi pending, unknown, atau gagal tidak dapat dicetak.");
+        CashierSalesPanel.Visibility = Visibility.Visible;
+        await LoadCashierSalesAsync(0);
     }
 
     private async void StaffNav_Click(object sender, RoutedEventArgs e)
@@ -845,6 +849,32 @@ public partial class MainWindow : Window
             (safe.Length > 0 && (safe[0] == '\t' || safe[0] == '\r' || safe[0] == '\n')))
             safe = "'" + safe;
         return "\"" + safe.Replace("\"", "\"\"") + "\"";
+    }
+
+    private void CashierSalesGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        PrintSelectedCashierSaleButton.IsEnabled =
+            CashierSalesGrid.SelectedItem is CashierAdminSale sale &&
+            string.Equals(sale.Status, "success", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void PrintSelectedCashierSale_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanAccessAdminFeature("cashier.reports.all")) return;
+        if (CashierSalesGrid.SelectedItem is not CashierAdminSale sale)
+        {
+            MessageBox.Show("Pilih transaksi kasir terlebih dahulu.", "Cetak Struk", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!string.Equals(sale.Status, "success", StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show("Struk hanya dapat dicetak untuk transaksi yang sudah sukses.", "Cetak Struk", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var receipt = new CashierHistoryRow(sale.Id, sale.CreatedAt, sale.ProductName, sale.Destination,
+            sale.SellingPrice, sale.PaymentMethod, sale.Status, sale.ProviderSerial, sale.ProviderReference, "");
+        new CashierReceiptWindow(receipt) { Owner = this }.ShowDialog();
     }
 
     private async void CashierSalesFilter_Click(object sender, RoutedEventArgs e) => await LoadCashierSalesAsync(0);
