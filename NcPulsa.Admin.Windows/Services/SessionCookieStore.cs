@@ -59,7 +59,8 @@ internal static class SessionCookieStore
                 foreach (var item in stored)
                 {
                     if (string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(item.Value)) continue;
-                    if (!item.Domain.TrimStart('.').Equals(ApiUri.Host, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!(item.Domain.TrimStart('.').Equals(ApiUri.Host, StringComparison.OrdinalIgnoreCase)
+                        || ApiUri.Host.EndsWith("." + item.Domain.TrimStart('.'), StringComparison.OrdinalIgnoreCase))) continue;
                     if (item.ExpiresUtc != DateTime.MinValue && item.ExpiresUtc <= DateTime.UtcNow) continue;
 
                     var cookie = new Cookie(item.Name, item.Value, string.IsNullOrWhiteSpace(item.Path) ? "/" : item.Path, item.Domain)
