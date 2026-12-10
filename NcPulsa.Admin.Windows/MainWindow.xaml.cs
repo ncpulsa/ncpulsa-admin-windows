@@ -55,6 +55,12 @@ public partial class MainWindow : Window
     private bool IsCashierSession() =>
         string.Equals(_session.Role, "Kasir", StringComparison.OrdinalIgnoreCase);
 
+    private bool IsSuperAdminSession() =>
+        string.Equals(_session.Role, "Super Admin", StringComparison.OrdinalIgnoreCase);
+
+    private bool CanReadProductCatalog() =>
+        IsSuperAdminSession() || (IsCashierSession() && _cashierPermissions.Contains("cashier.catalog.read"));
+
     private async Task ShowCashierLandingAsync()
     {
         WindowTitleText.Text = "Memverifikasi akses kasir…";
@@ -932,9 +938,9 @@ public partial class MainWindow : Window
 
     private async void OpenCashierForm(string service)
     {
-        if (!IsCashierSession() || !_cashierPermissions.Contains("cashier.catalog.read"))
+        if (!CanReadProductCatalog())
         {
-            MessageBox.Show("Katalog kasir hanya dapat dibuka setelah identitas dan izin kasir diverifikasi oleh server.", "Akses katalog", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Akun ini tidak memiliki izin untuk melihat katalog produk.", "Akses katalog", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         DashboardContentPanel.Visibility = Visibility.Collapsed;
@@ -947,10 +953,10 @@ public partial class MainWindow : Window
         CashierFormPanel.Visibility = Visibility.Visible;
         ProductPicker.IsEnabled = false;
         DestinationInput.IsEnabled = false;
-        CashierShiftPanel.Visibility = _cashierPermissions.Contains("cashier.shift.manage")
+        CashierShiftPanel.Visibility = IsCashierSession() && _cashierPermissions.Contains("cashier.shift.manage")
             ? Visibility.Visible : Visibility.Collapsed;
         await LoadCashierCatalogAsync();
-        if (_cashierPermissions.Contains("cashier.shift.manage"))
+        if (IsCashierSession() && _cashierPermissions.Contains("cashier.shift.manage"))
             await LoadCashierShiftAsync();
     }
 
@@ -1082,7 +1088,7 @@ public partial class MainWindow : Window
 
     private async Task LoadCashierCatalogAsync(int? requestedOffset = null)
     {
-        if (_isCatalogLoading || !_cashierPermissions.Contains("cashier.catalog.read")) return;
+        if (_isCatalogLoading || !CanReadProductCatalog()) return;
         _isCatalogLoading = true;
         CatalogSearchButton.IsEnabled = false;
         CatalogStatusText.Text = "Memuat katalog produk dari server…";
@@ -1121,7 +1127,7 @@ public partial class MainWindow : Window
 
     private async void CatalogCategory_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (IsLoaded && !_isCatalogLoading && _cashierPermissions.Contains("cashier.catalog.read"))
+        if (IsLoaded && !_isCatalogLoading && CanReadProductCatalog())
             await LoadCashierCatalogAsync(0);
     }
 
