@@ -7,15 +7,6 @@ public partial class LoginWindow : Window
 {
     public LoginWindow() => InitializeComponent();
 
-    private void Demo_Click(object sender, RoutedEventArgs e)
-    {
-        var api = new NcPulsaApiClient(); // Constructed locally; Demo mode never sends a request.
-        var session = new AdminSession("demo-cashier", "demo.kasir", "Kasir Demo", "Kasir", Array.Empty<string>());
-        var window = new MainWindow(api, session, isDemo: true);
-        window.Show();
-        Close();
-    }
-
     private async void Login_Click(object sender, RoutedEventArgs e)
     {
         var username = UsernameBox.Text.Trim();
