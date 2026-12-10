@@ -104,6 +104,11 @@ public sealed class AdminManagementWindow : Window
         }
         else if (_module == "Harga")
             _actions.Children.Add(MakeButton("Tambah / ganti aturan harga", SavePricingRuleAsync));
+        else if (_module == "Konfirmasi Deposit")
+        {
+            _actions.Children.Add(MakeButton("Konfirmasi deposit", ApproveDepositAsync));
+            _actions.Children.Add(MakeButton("Tolak deposit", RejectDepositAsync));
+        }
         else if (_module == "Provider")
             _actions.Children.Add(new TextBlock
             {
@@ -143,6 +148,14 @@ public sealed class AdminManagementWindow : Window
                     break;
                 case "Provider":
                     await LoadProviderStatusAsync();
+                    break;
+                case "Konfirmasi Deposit":
+                    using (var json = await _api.GetAdminJsonAsync("api/deposits?status=pending&limit=100&offset=0"))
+                    {
+                        ShowRows(json.RootElement, new[] { "id", "username", "user_name", "phone", "amount", "base_amount", "unique_code", "method", "reference_code", "has_proof", "created_at", "expires_at" });
+                        if (json.RootElement.TryGetProperty("summary", out var summary))
+                            _status.Text = $"Menunggu: {Text(summary, "pending", "0")} | Disetujui: {Text(summary, "approved", "0")} | Ditolak: {Text(summary, "rejected", "0")}. Daftar menampilkan maksimal 100 deposit pending.";
+                    }
                     break;
             }
             _status.Text = "Data berhasil dimuat. Data yang ditampilkan mengikuti izin akun server.";
@@ -217,6 +230,39 @@ public sealed class AdminManagementWindow : Window
         foreach (var field in new[] { "Komponen", "Status", "Keterangan" })
             _grid.Columns.Add(new DataGridTextColumn { Header = field, Binding = new System.Windows.Data.Binding("[" + field + "]"), Width = field == "Keterangan" ? new DataGridLength(1, DataGridLengthUnitType.Star) : DataGridLength.SizeToCells });
         _grid.ItemsSource = table.DefaultView;
+    }
+
+    private async Task ApproveDepositAsync()
+    {
+        if (!TrySelected(out var row)) return;
+        var depositId = Get(row, "id");
+        var amount = Get(row, "amount");
+        var member = Get(row, "username");
+        if (MessageBox.Show(this, $"Pastikan transfer sebesar Rp {amount} dari {member} sudah benar-benar diterima.\n\nSetujui deposit ini dan tambahkan saldo member?", "Konfirmasi Deposit", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        var note = Prompt("Catatan konfirmasi (opsional)", new[] { ("note", "Catatan admin", "Pembayaran telah diverifikasi") });
+        if (note is null) return;
+        await RunActionAsync(async () => await _api.SendAdminJsonAsync(HttpMethod.Post,
+            "api/deposits/" + Uri.EscapeDataString(depositId) + "/decision",
+            new { decision = "approved", note = note["note"] }));
+    }
+
+    private async Task RejectDepositAsync()
+    {
+        if (!TrySelected(out var row)) return;
+        var depositId = Get(row, "id");
+        var note = Prompt("Tolak deposit", new[] { ("note", "Alasan penolakan (wajib)", "") });
+        if (note is null) return;
+        if (note["note"].Length < 5 || note["note"].Length > 180)
+        {
+            MessageBox.Show(this, "Alasan penolakan harus 5–180 karakter.", "Deposit", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (MessageBox.Show(this, "Tolak permintaan deposit ini? Saldo member tidak akan bertambah.", "Tolak Deposit", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+        await RunActionAsync(async () => await _api.SendAdminJsonAsync(HttpMethod.Post,
+            "api/deposits/" + Uri.EscapeDataString(depositId) + "/decision",
+            new { decision = "rejected", note = note["note"] }));
     }
 
     private async Task EditMemberAsync()
@@ -382,7 +428,9 @@ public sealed class AdminManagementWindow : Window
         "selling_price" => "Harga Jual", "markup_value" => "Nilai Aturan",
         "markup_type" => "Jenis Aturan", "scope_id" => "Target ID",
         "provider_active" => "Provider Aktif", "product_type" => "Jenis Produk",
-        "updated_at" => "Diperbarui", _ => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(key.Replace('_', ' '))
+        "updated_at" => "Diperbarui", "user_name" => "Nama Member", "amount" => "Nominal Deposit",
+        "base_amount" => "Nominal Dasar", "unique_code" => "Kode Unik", "reference_code" => "Kode Referensi",
+        "has_proof" => "Bukti Diupload", "expires_at" => "Kedaluwarsa", _ => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(key.Replace('_', ' '))
     };
     private static string Get(DataRowView row, string key) => row.DataView.Table.Columns.Contains(key) ? Convert.ToString(row[key], CultureInfo.InvariantCulture) ?? "" : "";
     private static string Text(JsonElement root, string name, string fallback) => root.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : fallback;
