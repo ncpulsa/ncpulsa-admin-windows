@@ -1,4 +1,6 @@
 using System.Data;
+using System.Diagnostics;
+using System.IO;
 using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
@@ -106,6 +108,7 @@ public sealed class AdminManagementWindow : Window
             _actions.Children.Add(MakeButton("Tambah / ganti aturan harga", SavePricingRuleAsync));
         else if (_module == "Konfirmasi Deposit")
         {
+            _actions.Children.Add(MakeButton("Lihat bukti transfer", OpenDepositProofAsync));
             _actions.Children.Add(MakeButton("Konfirmasi deposit", ApproveDepositAsync));
             _actions.Children.Add(MakeButton("Tolak deposit", RejectDepositAsync));
         }
@@ -230,6 +233,36 @@ public sealed class AdminManagementWindow : Window
         foreach (var field in new[] { "Komponen", "Status", "Keterangan" })
             _grid.Columns.Add(new DataGridTextColumn { Header = field, Binding = new System.Windows.Data.Binding("[" + field + "]"), Width = field == "Keterangan" ? new DataGridLength(1, DataGridLengthUnitType.Star) : DataGridLength.SizeToCells });
         _grid.ItemsSource = table.DefaultView;
+    }
+
+    private async Task OpenDepositProofAsync()
+    {
+        if (!TrySelected(out var row)) return;
+        if (Get(row, "has_proof") is not ("1" or "True" or "true"))
+        {
+            MessageBox.Show(this, "Member belum mengunggah bukti transfer.", "Bukti Deposit", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try
+        {
+            var proof = await _api.GetDepositProofAsync(Get(row, "id"));
+            var extension = proof.ContentType switch
+            {
+                "image/jpeg" => ".jpg",
+                "image/png" => ".png",
+                "application/pdf" => ".pdf",
+                _ => throw new InvalidOperationException("Format bukti tidak didukung.")
+            };
+            var directory = Path.Combine(Path.GetTempPath(), "NcPulsa", "DepositProofs");
+            Directory.CreateDirectory(directory);
+            var file = Path.Combine(directory, "deposit-" + Guid.NewGuid().ToString("N") + extension);
+            await File.WriteAllBytesAsync(file, proof.Content);
+            Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Bukti deposit tidak dapat dibuka: " + ex.Message, "Bukti Deposit", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async Task ApproveDepositAsync()
