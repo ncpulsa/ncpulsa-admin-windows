@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Security.Cryptography;
 
 namespace NcPulsa.Admin.Windows.Services;
 
@@ -26,10 +27,12 @@ public sealed class NcPulsaApiClient : IDisposable
     private const string CompatibilityOrigin = "https://ncpulsa-admin-panel.pages.dev";
 
     private readonly HttpClient _http;
+    private readonly CookieContainer _cookies = new();
 
     public NcPulsaApiClient()
     {
-        var cookies = new CookieContainer();
+        RestoreSavedCookies();
+        var cookies = _cookies;
         var handler = new HttpClientHandler
         {
             CookieContainer = cookies,
@@ -76,7 +79,77 @@ public sealed class NcPulsaApiClient : IDisposable
                     .ToArray()
                 : Array.Empty<string>();
 
-        return new AdminSession(id, accountName, displayName, role, permissions);
+        var session = new AdminSession(id, accountName, displayName, role, permissions);
+        SaveCookies();
+        return session;
+    }
+
+    /// <summary>Revalidates the locally protected server cookie before reusing a saved login.</summary>
+    public async Task<AdminSession?> TryRestoreSessionAsync(CancellationToken cancellationToken = default)
+    {
+        if (_cookies.GetCookies(new Uri(ApiBaseUrl)).Count == 0)
+            return null;
+
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, "api/auth/me", null, cancellationToken);
+            using var json = await ReadJsonAsync(response, cancellationToken);
+            EnsureSuccess(response, json);
+            if (!json.RootElement.TryGetProperty("admin", out var admin) || admin.ValueKind != JsonValueKind.Object)
+                throw new InvalidOperationException("Sesi tersimpan tidak memiliki identitas admin yang valid.");
+
+            var id = GetString(admin, "id").Trim();
+            var username = GetString(admin, "username").Trim();
+            var displayName = GetString(admin, "display_name").Trim();
+            var role = GetString(admin, "role").Trim();
+            if (id.Length == 0 || username.Length == 0 || role.Length == 0)
+                throw new InvalidOperationException("Identitas sesi tersimpan tidak lengkap.");
+
+            var permissions = admin.TryGetProperty("permissions", out var permissionArray)
+                && permissionArray.ValueKind == JsonValueKind.Array
+                    ? permissionArray.EnumerateArray()
+                        .Where(x => x.ValueKind == JsonValueKind.String)
+                        .Select(x => x.GetString()?.Trim() ?? "")
+                        .Where(x => x.Length > 0)
+                        .Distinct(StringComparer.Ordinal)
+                        .ToArray()
+                    : Array.Empty<string>();
+            return new AdminSession(id, username, displayName, role, permissions);
+        }
+        catch
+        {
+            ClearSavedSession();
+            throw;
+        }
+    }
+
+    public void ClearSavedSession()
+    {
+        try { SessionCookieStore.Delete(); } catch { }
+        foreach (Cookie cookie in _cookies.GetCookies(new Uri(ApiBaseUrl)))
+        {
+            cookie.Expired = true;
+            cookie.Expires = DateTime.UtcNow.AddDays(-1);
+        }
+    }
+
+    private void RestoreSavedCookies()
+    {
+        try
+        {
+            foreach (var cookie in SessionCookieStore.Load())
+                _cookies.Add(new Uri(ApiBaseUrl), cookie);
+        }
+        catch
+        {
+            SessionCookieStore.Delete();
+        }
+    }
+
+    private void SaveCookies()
+    {
+        var cookies = _cookies.GetCookies(new Uri(ApiBaseUrl)).Cast<Cookie>().ToArray();
+        SessionCookieStore.Save(cookies);
     }
 
     public async Task<JsonDocument> GetDashboardAsync(CancellationToken cancellationToken = default)
@@ -131,7 +204,7 @@ public sealed class NcPulsaApiClient : IDisposable
     {
         var safeOffset = Math.Max(0, offset);
         var safeLimit = Math.Clamp(limit, 1, 100);
-        var query = $"api/cashier/catalog?limit={safeLimit}&offset={safeOffset}";
+        var query = $"api/public/catalog?limit={safeLimit}&offset={safeOffset}";
         if (!string.IsNullOrWhiteSpace(search)) query += "&search=" + Uri.EscapeDataString(search.Trim());
         if (!string.IsNullOrWhiteSpace(category)) query += "&category=" + Uri.EscapeDataString(category.Trim());
         using var response = await SendAsync(HttpMethod.Get, query, null, cancellationToken);
@@ -155,7 +228,7 @@ public sealed class NcPulsaApiClient : IDisposable
     public async Task<List<CashierProduct>> GetCashierCatalogAsync(
         string? search = null, string? category = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
-        => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items;
+        => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items.ToList();
 
     // Separate postpaid lifecycle: inquiry snapshot, explicit payment, and status recheck.
     // These endpoints exist only on the backend development branch until reviewed/deployed.
@@ -278,7 +351,7 @@ public sealed class NcPulsaApiClient : IDisposable
     public async Task<List<CashierHistoryRow>> GetCashierHistoryAsync(
         string? status = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
-        => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items;
+        => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items.ToList();
 
     public async Task<JsonDocument> GetCurrentCashierShiftAsync(CancellationToken cancellationToken = default)
     {
@@ -469,6 +542,47 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+    // Admin management modules use the same authenticated cookie session.
+    // The Worker remains the authority for permission checks and validation.
+    public async Task<JsonDocument> GetAdminJsonAsync(string path, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith('/') || path.Contains("..") || path.Contains("://"))
+            throw new ArgumentException("Path API admin tidak valid.", nameof(path));
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<(byte[] Content, string ContentType)> GetDepositProofAsync(string depositId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(depositId))
+            throw new ArgumentException("ID deposit wajib diisi.", nameof(depositId));
+        var path = "api/deposits/" + Uri.EscapeDataString(depositId) + "/proof";
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            using var error = await ReadJsonAsync(response, cancellationToken);
+            EnsureSuccess(response, error);
+        }
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        if (contentType is not ("image/jpeg" or "image/png" or "application/pdf"))
+            throw new InvalidOperationException("Format bukti deposit tidak didukung.");
+        return (await response.Content.ReadAsByteArrayAsync(cancellationToken), contentType);
+    }
+
+    public async Task<JsonDocument> SendAdminJsonAsync(HttpMethod method, string path, object payload, CancellationToken cancellationToken = default)
+    {
+        if (method != HttpMethod.Post && method != HttpMethod.Patch && method != HttpMethod.Put)
+            throw new ArgumentException("Metode perubahan API tidak diizinkan.", nameof(method));
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith('/') || path.Contains("..") || path.Contains("://"))
+            throw new ArgumentException("Path API admin tidak valid.", nameof(path));
+        using var response = await SendAsync(method, path, JsonSerializer.Serialize(payload), cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     private static string ReadText(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : "";
 
@@ -483,6 +597,7 @@ public sealed class NcPulsaApiClient : IDisposable
         using var response = await SendAsync(HttpMethod.Post, "api/auth/logout", "{}", cancellationToken);
         using var json = await ReadJsonAsync(response, cancellationToken);
         EnsureSuccess(response, json);
+        ClearSavedSession();
     }
 
     private async Task<HttpResponseMessage> SendAsync(
@@ -495,7 +610,10 @@ public sealed class NcPulsaApiClient : IDisposable
             foreach (var header in extraHeaders) request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         if (json is not null)
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-        return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        // Persist any server-side cookie rotation without ever writing plaintext credentials.
+        try { SaveCookies(); } catch { }
+        return response;
     }
 
     private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response, CancellationToken cancellationToken)
@@ -528,7 +646,9 @@ public sealed record TransactionHistoryRow(string CreatedAt, string Username, st
 }
 
 
-public sealed record CashierCategory(string Slug, string Name);\n\npublic sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
+public sealed record CashierCategory(string Slug, string Name);
+
+public sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
 {
     public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
     public string DisplayLabel => $"{Name} — {(SellingPrice > 0 ? SellingPriceDisplay : "Harga belum valid")}" + (string.IsNullOrWhiteSpace(Brand) ? "" : $" • {Brand}") + (string.IsNullOrWhiteSpace(ProductType) ? "" : $" • {ProductType}") + (string.IsNullOrWhiteSpace(CategoryName) ? "" : $" • {CategoryName}");
