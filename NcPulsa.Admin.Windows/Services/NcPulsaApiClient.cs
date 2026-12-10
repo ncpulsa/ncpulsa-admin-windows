@@ -610,7 +610,10 @@ public sealed class NcPulsaApiClient : IDisposable
             foreach (var header in extraHeaders) request.Headers.TryAddWithoutValidation(header.Key, header.Value);
         if (json is not null)
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
-        return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        // Persist any server-side cookie rotation without ever writing plaintext credentials.
+        try { SaveCookies(); } catch { }
+        return response;
     }
 
     private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response, CancellationToken cancellationToken)
