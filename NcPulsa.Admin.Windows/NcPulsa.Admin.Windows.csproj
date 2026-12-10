@@ -8,7 +8,4 @@
     <RootNamespace>NcPulsa.Admin.Windows</RootNamespace>
     <AssemblyName>NcPulsa.Admin.Windows</AssemblyName>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
-  </ItemGroup>
 </Project>
