@@ -155,7 +155,7 @@ public sealed class NcPulsaApiClient : IDisposable
     public async Task<List<CashierProduct>> GetCashierCatalogAsync(
         string? search = null, string? category = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
-        => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items;
+        => (await GetCashierCatalogPageAsync(search, category, offset, limit, cancellationToken)).Items.ToList();
 
     // Separate postpaid lifecycle: inquiry snapshot, explicit payment, and status recheck.
     // These endpoints exist only on the backend development branch until reviewed/deployed.
@@ -278,7 +278,7 @@ public sealed class NcPulsaApiClient : IDisposable
     public async Task<List<CashierHistoryRow>> GetCashierHistoryAsync(
         string? status = null, int offset = 0, int limit = 100,
         CancellationToken cancellationToken = default)
-        => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items;
+        => (await GetCashierHistoryPageAsync(status, offset, limit, cancellationToken)).Items.ToList();
 
     public async Task<JsonDocument> GetCurrentCashierShiftAsync(CancellationToken cancellationToken = default)
     {
@@ -469,6 +469,47 @@ public sealed class NcPulsaApiClient : IDisposable
         return json;
     }
 
+    // Admin management modules use the same authenticated cookie session.
+    // The Worker remains the authority for permission checks and validation.
+    public async Task<JsonDocument> GetAdminJsonAsync(string path, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith('/') || path.Contains("..") || path.Contains("://"))
+            throw new ArgumentException("Path API admin tidak valid.", nameof(path));
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
+    public async Task<(byte[] Content, string ContentType)> GetDepositProofAsync(string depositId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(depositId))
+            throw new ArgumentException("ID deposit wajib diisi.", nameof(depositId));
+        var path = "api/deposits/" + Uri.EscapeDataString(depositId) + "/proof";
+        using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            using var error = await ReadJsonAsync(response, cancellationToken);
+            EnsureSuccess(response, error);
+        }
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        if (contentType is not ("image/jpeg" or "image/png" or "application/pdf"))
+            throw new InvalidOperationException("Format bukti deposit tidak didukung.");
+        return (await response.Content.ReadAsByteArrayAsync(cancellationToken), contentType);
+    }
+
+    public async Task<JsonDocument> SendAdminJsonAsync(HttpMethod method, string path, object payload, CancellationToken cancellationToken = default)
+    {
+        if (method != HttpMethod.Post && method != HttpMethod.Patch && method != HttpMethod.Put)
+            throw new ArgumentException("Metode perubahan API tidak diizinkan.", nameof(method));
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith('/') || path.Contains("..") || path.Contains("://"))
+            throw new ArgumentException("Path API admin tidak valid.", nameof(path));
+        using var response = await SendAsync(method, path, JsonSerializer.Serialize(payload), cancellationToken);
+        var json = await ReadJsonAsync(response, cancellationToken);
+        EnsureSuccess(response, json);
+        return json;
+    }
+
     private static string ReadText(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : "";
 
@@ -528,7 +569,9 @@ public sealed record TransactionHistoryRow(string CreatedAt, string Username, st
 }
 
 
-public sealed record CashierCategory(string Slug, string Name);\n\npublic sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
+public sealed record CashierCategory(string Slug, string Name);
+
+public sealed record CashierProduct(string Id, string Name, string Brand, string ProductType, long SellingPrice, string CategoryName, string CategorySlug)
 {
     public string SellingPriceDisplay => "Rp " + SellingPrice.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
     public string DisplayLabel => $"{Name} — {(SellingPrice > 0 ? SellingPriceDisplay : "Harga belum valid")}" + (string.IsNullOrWhiteSpace(Brand) ? "" : $" • {Brand}") + (string.IsNullOrWhiteSpace(ProductType) ? "" : $" • {ProductType}") + (string.IsNullOrWhiteSpace(CategoryName) ? "" : $" • {CategoryName}");

@@ -4,6 +4,8 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 
 ## Status saat ini
 
+Mode Demo lokal sudah dihapus dari layar login dan jalur internal jendela utama. Aplikasi hanya menyediakan login server; ini tidak sama dengan autentikasi perangkat desktop.
+
 **Belum siap produksi / transaksi nyata.**
 
 - Aplikasi WPF dan halaman administrasi sudah memiliki source code untuk dashboard, riwayat, kasir, akun kasir, aktivitas, penjualan, dan laporan.
@@ -22,16 +24,19 @@ Dokumen ini mencegah aplikasi desktop dipakai untuk transaksi nyata sebelum selu
 ## Gerbang wajib sebelum rilis
 
 ### A. Build desktop
+- [ ] Pastikan source tidak menyediakan jalur Mode Demo, akun simulasi, atau sesi lokal.
 - [ ] Jalankan `Set-ExecutionPolicy -Scope Process Bypass -Force` bila PowerShell memblokir script.
+- [ ] Pastikan workflow GitHub Actions **Windows Desktop Build** sukses.
 - [ ] Jalankan `./build-release.ps1` pada Windows dengan .NET 10 SDK.
 - [ ] Pastikan proses restore dan publish selesai tanpa error.
 - [ ] Jalankan EXE pada Windows 10/11 x64.
-- [ ] Uji mode demo dan navigasi semua halaman.
+- [ ] Uji login server dengan akun admin dan kasir uji; pastikan role dan permission membatasi menu dengan benar.
 - [ ] Uji skala layar, resolusi, dan ukuran font pada beberapa PC.
 - [ ] Uji printer thermal 58 mm, 80 mm, dan printer Windows standar.
 - [ ] Uji ekspor CSV pada Excel/LibreOffice, termasuk teks berawalan formula dan karakter khusus.
 - [ ] Uji ekspor saat data berubah bersamaan.
 - [ ] Uji cetak laporan ke Microsoft Print to PDF dan printer fisik.
+- [ ] Uji cetak ulang struk dari riwayat kasir dan daftar penjualan admin; hanya status sukses yang boleh dicetak.
 
 ### B. Autentikasi dan otorisasi
 - [ ] Implementasikan autentikasi desktop/perangkat yang diverifikasi server, tanpa shared secret permanen di EXE.

@@ -19,15 +19,17 @@ Repo ini terpisah dari panel web, aplikasi Android, Cloudflare Worker, dan D1 pr
 ## Build
 Target .NET 10 WPF. Build dan packaging EXE dilakukan dari PC Windows dengan .NET 10 SDK.
 
-## Uji tampilan tanpa server
+## Login desktop
 
-Aplikasi menyediakan **Buka Mode Demo (Tanpa Server)** pada layar masuk. Mode ini hanya untuk memeriksa tampilan dan navigasi; tidak menghubungi API, tidak memproses transaksi, dan tidak memotong saldo.
+Layar awal hanya menyediakan login ke server NcPulsa menggunakan akun admin atau kasir yang terdaftar. Mode Demo lokal telah dihapus; aplikasi tidak membuat sesi atau identitas simulasi. Koneksi internet diperlukan.
+
+**Catatan keamanan:** login desktop saat ini masih memakai sesi cookie admin dan header Origin kompatibilitas. Itu belum menjadi autentikasi perangkat desktop. Jangan gunakan untuk transaksi POS produksi sampai device authorization, pencabutan sesi/perangkat, backend kasir, dan seluruh pengujian rilis selesai.
 
 ## Membuat EXE Windows
 
 Di Windows x64 dengan .NET 10 SDK, jalankan `build-release.ps1` dari folder repository. Hasil self-contained EXE berada di `artifacts/win-x64/NcPulsa.Admin.Windows.exe`.
 
-Panduan lengkap: [docs/DEMO_TESTING.md](docs/DEMO_TESTING.md).
+Panduan build dan uji login: [docs/DEMO_TESTING.md](docs/DEMO_TESTING.md).
 
 ## Riwayat transaksi desktop
 
@@ -142,3 +144,8 @@ Alur pascabayar dipisahkan dari prabayar. Backend branch `feature/cashier-backen
 - `POST /api/cashier/postpaid/sales/:id/recheck` memakai referensi inquiry yang sama dengan command `status-pasca`; tidak membuat pembayaran kedua.
 
 Windows source memiliki panel rincian pascabayar terpisah serta method API client untuk inquiry, bayar, dan cek status. Tombol inquiry dan bayar masih dinonaktifkan karena autentikasi perangkat desktop belum selesai, endpoint belum diuji staging, dan backend belum dideploy. Validasi ulang inquiry tepat sebelum pembayaran kini ditambahkan di backend branch pengembangan: command `inq-pasca` dijalankan ulang dengan referensi sama dan seluruh snapshot pelanggan/periode/tarif/tagihan/admin/total/biaya provider harus cocok; jika tidak, quote dibatalkan dan pembayaran tidak dikirim. Unit test pencocokan snapshot sudah ditulis tetapi belum dijalankan. Halaman detail/history pascabayar, autentikasi desktop, tes integrasi/concurrency/refund/shift, serta build WPF masih menjadi pekerjaan wajib. Migration belum diterapkan; Worker produksi, D1, panel web, dan APK tidak diubah.
+
+
+## Audit kelengkapan fitur
+
+Matriks fitur yang sudah ada, yang masih terkunci, dan prasyarat produksi tersedia di [docs/FEATURE_AUDIT.md](docs/FEATURE_AUDIT.md). Build Windows .NET 10 x64 juga divalidasi melalui GitHub Actions pada Pull Request dan push ke `main`.
