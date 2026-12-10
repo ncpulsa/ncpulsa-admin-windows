@@ -14,7 +14,7 @@ public sealed record AdminSession(
 
 /// <summary>
 /// Native WPF client for the existing NcPulsa admin API.
-/// The HttpOnly session cookie stays in memory and is never written to disk.
+/// The server-issued HttpOnly session cookie is persisted with Windows DPAPI; passwords are never stored.
 /// </summary>
 public sealed class NcPulsaApiClient : IDisposable
 {
@@ -26,10 +26,14 @@ public sealed class NcPulsaApiClient : IDisposable
     private const string CompatibilityOrigin = "https://ncpulsa-admin-panel.pages.dev";
 
     private readonly HttpClient _http;
+    private readonly CookieContainer _cookies;
+    private bool _hasRestoredCookie;
 
     public NcPulsaApiClient()
     {
         var cookies = new CookieContainer();
+        _cookies = cookies;
+        _hasRestoredCookie = SessionCookieStore.Restore(cookies);
         var handler = new HttpClientHandler
         {
             CookieContainer = cookies,
@@ -56,6 +60,38 @@ public sealed class NcPulsaApiClient : IDisposable
         using var meJson = await ReadJsonAsync(meResponse, cancellationToken);
         EnsureSuccess(meResponse, meJson);
 
+        var session = ParseAdminSession(meJson);
+        SessionCookieStore.Save(_cookies.GetCookies(new Uri(ApiBaseUrl)));
+        _hasRestoredCookie = true;
+        return session;
+    }
+
+    /// <summary>Validates a previously saved server session before opening the main window.</summary>
+    public async Task<AdminSession?> TryRestoreSessionAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_hasRestoredCookie) return null;
+
+        using var response = await SendAsync(HttpMethod.Get, "api/auth/me", null, cancellationToken);
+        using var json = await ReadJsonAsync(response, cancellationToken);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        {
+            SessionCookieStore.Clear();
+            _hasRestoredCookie = false;
+            return null;
+        }
+        EnsureSuccess(response, json);
+
+        try { return ParseAdminSession(json); }
+        catch
+        {
+            SessionCookieStore.Clear();
+            _hasRestoredCookie = false;
+            throw;
+        }
+    }
+
+    private static AdminSession ParseAdminSession(JsonDocument meJson)
+    {
         if (!meJson.RootElement.TryGetProperty("admin", out var admin) || admin.ValueKind != JsonValueKind.Object)
             throw new InvalidOperationException("Server tidak mengembalikan identitas akun admin yang valid.");
 
@@ -524,6 +560,8 @@ public sealed class NcPulsaApiClient : IDisposable
         using var response = await SendAsync(HttpMethod.Post, "api/auth/logout", "{}", cancellationToken);
         using var json = await ReadJsonAsync(response, cancellationToken);
         EnsureSuccess(response, json);
+        SessionCookieStore.Clear();
+        _hasRestoredCookie = false;
     }
 
     private async Task<HttpResponseMessage> SendAsync(
