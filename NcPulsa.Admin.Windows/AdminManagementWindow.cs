@@ -320,7 +320,7 @@ public sealed class AdminManagementWindow : Window
 
     private static Dictionary<string, string>? Prompt(string title, (string Key, string Label, string Value)[] fields)
     {
-        var dialog = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Background = Brushes.White, Padding = new Thickness(18) };
+        var dialog = new Window { Title = title, Width = 480, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, Background = Brushes.White };
         var panel = new StackPanel();
         var inputs = new Dictionary<string, TextBox>();
         foreach (var field in fields)
